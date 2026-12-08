@@ -15,21 +15,35 @@ import { Suprsonic } from "suprsonic";
 
 const client = new Suprsonic("omk_your_key");
 
-// Search the web
-const result = await client.search("latest AI funding rounds");
+// Search the web, Google Maps, Reviews, Scholar, Shopping, or News
+const result = await client.search("latest AI funding rounds", { mode: "serp" });
 console.log(result.data);
 
-// Find a professional email
-const email = await client.emails.find({
-  first_name: "Yuma", last_name: "Heymans", domain: "o-mega.ai"
+const maps = await client.search("specialty coffee in Austin", {
+  mode: "serp",
+  vertical: "maps",
+  ll: "@30.2672,-97.7431,13z",
 });
-console.log(email.data.email);
+console.log(maps.data);
 
-// Scrape a webpage
-const page = await client.scrape("https://example.com");
-console.log(page.data.content);
+// Scrape a webpage into clean Markdown ($1 static / $5 JS-rendered per 1,000)
+const page = await client.scrape("https://example.com", { mode: "standard" });
+console.log(page.data?.content);
 
-// Any capability via .run()
+// Verify an email ($6 per 1,000) or find a verified work email ($40 per 1,000, misses free)
+const check = await client.verifyEmail("patrick@stripe.com");
+const email = await client.emails.find({
+  first_name: "Patrick",
+  last_name: "Collison",
+  domain: "stripe.com",
+});
+console.log(check.data, email.data);
+
+// Enrich a company by domain ($25 per 1,000)
+const company = await client.companies.find({ domain: "stripe.com" });
+console.log(company.data);
+
+// Any of the 26 capabilities via .run()
 const screenshot = await client.run("screenshot", { url: "https://example.com" });
 ```
 
@@ -137,9 +151,22 @@ const searchTool = tool({
 });
 ```
 
+## 1-Line Drop-In Replacements & Per-1,000 Prepaid Balance
+
+Already running SerpAPI, Firecrawl, Hunter.io, ZeroBounce, People Data Labs, or BuiltWith in production? Suprsonic serves their exact request and JSON response shapes so you can switch by changing one base URL (`SUPRSONIC_DROP_IN_URLS`) and passing your Suprsonic `omk_...` key:
+
+- **SerpAPI** (`https://suprsonic.ai/v1/serpapi`): `$3` per 1,000 Google Web/News/Scholar/Shopping searches, `$6` per 1,000 Google Maps searches, `$3` per 1,000 Google Maps Reviews pages
+- **Firecrawl** (`https://suprsonic.ai/v1/firecrawl`): `POST /v1/scrape` & `POST /v2/scrape` at `$1` fast, `$5` JS-rendered, `$25` anti-bot stealth per 1,000
+- **Hunter.io** (`https://suprsonic.ai/v1/hunter`): `GET /v2/email-verifier` (`$6` per 1,000) and `GET /v2/email-finder` (`$40` per 1,000 found work emails; misses free)
+- **ZeroBounce** (`https://suprsonic.ai/v1/zerobounce`): `GET /v2/validate` at `$6` per 1,000
+- **People Data Labs** (`https://suprsonic.ai/v1/pdl`): `GET /v5/company/enrich` at `$25` per 1,000
+- **BuiltWith** (`https://suprsonic.ai/v1/builtwith`): `GET /v21/api.json` at `$7` per 1,000
+
+Prepaid dollar balances start at `$25` with no subscription and never expire ([suprsonic.ai/switch](https://suprsonic.ai/switch)).
+
 ## All Capabilities
 
-search, scrape, profiles, emails, images, tts, stt, sms, documents, companies, email-verify, transcribe, invoice-parse, subtitle, file-convert, bg-remove, screenshot
+search (web, Google Maps, Maps reviews, Scholar, Shopping, News), scrape, profiles, emails, phones, images, tts, stt, sound-generate, sms, documents, companies, email-verify, phone-verify, transcribe, invoice-parse, subtitle, file-convert, bg-remove, screenshot, code-execute, site-intel, research, video-info, video-download, domains
 
 Full API reference with all parameters and example responses: [suprsonic.ai/apis](https://suprsonic.ai/apis)
 

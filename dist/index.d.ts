@@ -14,15 +14,19 @@
  * are auto-generated from unified-apis.json. Use client.run() for any capability.
  */
 import { type GeneratedMethods } from "./generated.js";
+export interface SuprsonicErrorPayload {
+    type?: string;
+    title?: string;
+    status?: number;
+    detail?: string;
+    is_retriable?: boolean;
+    retry_after_seconds?: number | null;
+    error_category?: string;
+}
 export interface SuprsonicResult {
     success: boolean;
     data: Record<string, unknown> | null;
-    error: {
-        type?: string;
-        title?: string;
-        detail?: string;
-        is_retriable?: boolean;
-    } | null;
+    error: SuprsonicErrorPayload | null;
     metadata: {
         provider_used?: string;
         providers_tried?: string[];
@@ -31,6 +35,26 @@ export interface SuprsonicResult {
     } | null;
     credits_used: number;
 }
+export declare class SuprsonicError extends Error {
+    readonly status: number;
+    readonly detail: string;
+    readonly errorCategory?: string;
+    readonly isRetriable: boolean;
+    readonly retryAfterSeconds: number | null;
+    constructor(payload: SuprsonicErrorPayload, fallbackStatus?: number);
+}
+/**
+ * 1-line base-URL drop-in compatibility endpoints for existing vendor SDKs and REST clients.
+ * Docs & interactive JSON tester: https://suprsonic.ai/switch
+ */
+export declare const SUPRSONIC_DROP_IN_URLS: {
+    readonly serpapi: "https://suprsonic.ai/v1/serpapi";
+    readonly firecrawl: "https://suprsonic.ai/v1/firecrawl";
+    readonly hunter: "https://suprsonic.ai/v1/hunter";
+    readonly zerobounce: "https://suprsonic.ai/v1/zerobounce";
+    readonly peopleDataLabs: "https://suprsonic.ai/v1/pdl";
+    readonly builtwith: "https://suprsonic.ai/v1/builtwith";
+};
 interface CapabilityNamespace {
     find(params: Record<string, unknown>): Promise<SuprsonicResult>;
 }

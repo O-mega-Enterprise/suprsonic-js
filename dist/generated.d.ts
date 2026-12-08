@@ -8,7 +8,9 @@ export interface GeneratedMethods {
     profiles(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Find professional email addresses. Cost: 2 credits. */
     emails(first_name: string, last_name: string, domain: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-    /** Generate images from text prompts. Cost: 3 credits. */
+    /** Find a person's direct phone numbers. Cost: 30 credits. */
+    phones(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
+    /** Generate images from text prompts. Cost: 1 credits. */
     generateImage(prompt: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Convert text to speech audio. Cost: 2 credits. */
     tts(text: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
@@ -22,9 +24,11 @@ export interface GeneratedMethods {
     documents(extraction_prompt: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Enrich company data by domain. Cost: 3 credits. */
     companies(domain: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-    /** Check if an email is deliverable, catch-all, or disposable. Cost: 1 credits. */
+    /** Check whether an email address takes mail, or is disposable. Cost: 1 credits. */
     verifyEmail(email: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-    /** Transcribe audio with speaker diarization and timestamps. Cost: 3 credits. */
+    /** Check whether a phone number is valid and in service, its line type and carrier. Cost: 3 credits. */
+    verifyPhone(number: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
+    /** Transcribe audio, video or a YouTube video with speaker diarization and timestamps. Cost: 3 credits. */
     transcribe(audio_url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Extract structured data from invoices and receipts. Cost: 3 credits. */
     parseInvoice(document_url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
@@ -32,7 +36,7 @@ export interface GeneratedMethods {
     generateSubtitles(audio_url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Convert documents, web pages, spreadsheets and images between formats. Cost: 2 credits. */
     convertFile(file_url: string, source_format: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-    /** Remove background from any image. Returns transparent PNG. Cost: 2 credits. */
+    /** Remove the background from any image, at the image's own size or a smaller one you choose. Returns a transparent PNG. Cost: 2 credits. */
     removeBackground(image_url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Capture a rendered screenshot of any webpage. Cost: 1 credits. */
     screenshot(url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
@@ -45,7 +49,7 @@ export interface GeneratedMethods {
     /** Extract video metadata, available formats, and thumbnail from any URL. Cost: 1 credits. */
     videoInfo(url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Download video from any URL and return a temporary download link. Cost: 3 credits. */
-    videoDownload(url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
+    videoDownload(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Find domain names and the extensions that fit a business. Cost: 5 credits. */
     domains(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
 }

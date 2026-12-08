@@ -16,13 +16,54 @@
 
 import { bindGeneratedMethods, type GeneratedMethods } from "./generated.js";
 
+export interface SuprsonicErrorPayload {
+  type?: string;
+  title?: string;
+  status?: number;
+  detail?: string;
+  is_retriable?: boolean;
+  retry_after_seconds?: number | null;
+  error_category?: string;
+}
+
 export interface SuprsonicResult {
   success: boolean;
   data: Record<string, unknown> | null;
-  error: { type?: string; title?: string; detail?: string; is_retriable?: boolean } | null;
+  error: SuprsonicErrorPayload | null;
   metadata: { provider_used?: string; providers_tried?: string[]; response_time_ms?: number; request_id?: string } | null;
   credits_used: number;
 }
+
+export class SuprsonicError extends Error {
+  public readonly status: number;
+  public readonly detail: string;
+  public readonly errorCategory?: string;
+  public readonly isRetriable: boolean;
+  public readonly retryAfterSeconds: number | null;
+
+  constructor(payload: SuprsonicErrorPayload, fallbackStatus = 500) {
+    super(payload.detail || payload.title || "Suprsonic API request failed");
+    this.name = "SuprsonicError";
+    this.status = payload.status ?? fallbackStatus;
+    this.detail = payload.detail || payload.title || "Suprsonic API request failed";
+    this.errorCategory = payload.error_category;
+    this.isRetriable = Boolean(payload.is_retriable);
+    this.retryAfterSeconds = payload.retry_after_seconds ?? null;
+  }
+}
+
+/**
+ * 1-line base-URL drop-in compatibility endpoints for existing vendor SDKs and REST clients.
+ * Docs & interactive JSON tester: https://suprsonic.ai/switch
+ */
+export const SUPRSONIC_DROP_IN_URLS = {
+  serpapi: "https://suprsonic.ai/v1/serpapi",
+  firecrawl: "https://suprsonic.ai/v1/firecrawl",
+  hunter: "https://suprsonic.ai/v1/hunter",
+  zerobounce: "https://suprsonic.ai/v1/zerobounce",
+  peopleDataLabs: "https://suprsonic.ai/v1/pdl",
+  builtwith: "https://suprsonic.ai/v1/builtwith",
+} as const;
 
 interface CapabilityNamespace {
   find(params: Record<string, unknown>): Promise<SuprsonicResult>;

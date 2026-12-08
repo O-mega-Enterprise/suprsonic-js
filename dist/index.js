@@ -14,6 +14,34 @@
  * are auto-generated from unified-apis.json. Use client.run() for any capability.
  */
 import { bindGeneratedMethods } from "./generated.js";
+export class SuprsonicError extends Error {
+    status;
+    detail;
+    errorCategory;
+    isRetriable;
+    retryAfterSeconds;
+    constructor(payload, fallbackStatus = 500) {
+        super(payload.detail || payload.title || "Suprsonic API request failed");
+        this.name = "SuprsonicError";
+        this.status = payload.status ?? fallbackStatus;
+        this.detail = payload.detail || payload.title || "Suprsonic API request failed";
+        this.errorCategory = payload.error_category;
+        this.isRetriable = Boolean(payload.is_retriable);
+        this.retryAfterSeconds = payload.retry_after_seconds ?? null;
+    }
+}
+/**
+ * 1-line base-URL drop-in compatibility endpoints for existing vendor SDKs and REST clients.
+ * Docs & interactive JSON tester: https://suprsonic.ai/switch
+ */
+export const SUPRSONIC_DROP_IN_URLS = {
+    serpapi: "https://suprsonic.ai/v1/serpapi",
+    firecrawl: "https://suprsonic.ai/v1/firecrawl",
+    hunter: "https://suprsonic.ai/v1/hunter",
+    zerobounce: "https://suprsonic.ai/v1/zerobounce",
+    peopleDataLabs: "https://suprsonic.ai/v1/pdl",
+    builtwith: "https://suprsonic.ai/v1/builtwith",
+};
 export class Suprsonic {
     apiKey;
     baseUrl;

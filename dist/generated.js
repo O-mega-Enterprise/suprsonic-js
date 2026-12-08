@@ -7,6 +7,7 @@ export function bindGeneratedMethods(client) {
         scrape(url, opts = {}) { return client.run("scrape", { url, ...opts }); },
         profiles(opts = {}) { return client.run("profiles", opts); },
         emails(first_name, last_name, domain, opts = {}) { return client.run("emails", { first_name, last_name, domain, ...opts }); },
+        phones(opts = {}) { return client.run("phones", opts); },
         generateImage(prompt, opts = {}) { return client.run("images", { prompt, ...opts }); },
         tts(text, opts = {}) { return client.run("tts", { text, ...opts }); },
         stt(opts = {}) { return client.run("stt", opts); },
@@ -15,6 +16,7 @@ export function bindGeneratedMethods(client) {
         documents(extraction_prompt, opts = {}) { return client.run("documents", { extraction_prompt, ...opts }); },
         companies(domain, opts = {}) { return client.run("companies", { domain, ...opts }); },
         verifyEmail(email, opts = {}) { return client.run("email-verify", { email, ...opts }); },
+        verifyPhone(number, opts = {}) { return client.run("phone-verify", { number, ...opts }); },
         transcribe(audio_url, opts = {}) { return client.run("transcribe", { audio_url, ...opts }); },
         parseInvoice(document_url, opts = {}) { return client.run("invoice-parse", { document_url, ...opts }); },
         generateSubtitles(audio_url, opts = {}) { return client.run("subtitle", { audio_url, ...opts }); },
@@ -25,7 +27,7 @@ export function bindGeneratedMethods(client) {
         siteIntel(domain, opts = {}) { return client.run("site-intel", { domain, ...opts }); },
         research(query, opts = {}) { return client.run("research", { query, ...opts }); },
         videoInfo(url, opts = {}) { return client.run("video-info", { url, ...opts }); },
-        videoDownload(url, opts = {}) { return client.run("video-download", { url, ...opts }); },
+        videoDownload(opts = {}) { return client.run("video-download", opts); },
         domains(opts = {}) { return client.run("domains", opts); },
     };
 }
