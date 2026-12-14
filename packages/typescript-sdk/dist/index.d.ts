@@ -14,6 +14,7 @@
  * are auto-generated from unified-apis.json. Use client.run() for any capability.
  */
 import { type GeneratedMethods } from "./generated.js";
+export declare const SDK_VERSION = "0.3.5";
 export interface SuprsonicErrorPayload {
     type?: string;
     title?: string;
@@ -51,7 +52,7 @@ export declare const SUPRSONIC_DROP_IN_URLS: {
     readonly serpapi: "https://suprsonic.ai/v1/serpapi";
     readonly firecrawl: "https://suprsonic.ai/v1/firecrawl";
     readonly hunter: "https://suprsonic.ai/v1/hunter";
-    readonly zerobounce: "https://suprsonic.ai/v1/zerobounce";
+    readonly emailValidation: "https://suprsonic.ai/v1/email-validation";
     readonly peopleDataLabs: "https://suprsonic.ai/v1/pdl";
     readonly builtwith: "https://suprsonic.ai/v1/builtwith";
 };

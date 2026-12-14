@@ -16,6 +16,8 @@
 
 import { bindGeneratedMethods, type GeneratedMethods } from "./generated.js";
 
+export const SDK_VERSION = "0.3.5";
+
 export interface SuprsonicErrorPayload {
   type?: string;
   title?: string;
@@ -60,7 +62,7 @@ export const SUPRSONIC_DROP_IN_URLS = {
   serpapi: "https://suprsonic.ai/v1/serpapi",
   firecrawl: "https://suprsonic.ai/v1/firecrawl",
   hunter: "https://suprsonic.ai/v1/hunter",
-  zerobounce: "https://suprsonic.ai/v1/zerobounce",
+  emailValidation: "https://suprsonic.ai/v1/email-validation",
   peopleDataLabs: "https://suprsonic.ai/v1/pdl",
   builtwith: "https://suprsonic.ai/v1/builtwith",
 } as const;
@@ -114,6 +116,7 @@ export class Suprsonic {
       headers: {
         Authorization: `Bearer ${this.apiKey}`,
         "Content-Type": "application/json",
+        "User-Agent": `suprsonic-js/${SDK_VERSION}`,
       },
       body: JSON.stringify({ capability, params }),
     });

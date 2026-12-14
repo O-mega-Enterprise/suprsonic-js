@@ -134,33 +134,47 @@ const completion = await openai.chat.completions.create({
 
 ### Vercel AI SDK
 
+Ready-made AI SDK tools ship as their own package, [`suprsonic-ai-sdk`](https://www.npmjs.com/package/suprsonic-ai-sdk) (AI SDK 5 or later). Each tool's description and arguments come
+from Suprsonic's API registry, the same definitions its hosted MCP server gives a model.
+
+```bash
+npm install suprsonic-ai-sdk ai
+```
+
 ```typescript
-import { Suprsonic } from "suprsonic";
-import { tool } from "ai";
-import { z } from "zod";
+import { generateText, isStepCount } from "ai";
+import { webSearch, scrape } from "suprsonic-ai-sdk";
 
-const client = new Suprsonic("omk_your_key");
-
-const searchTool = tool({
-  description: "Search the web for current information",
-  parameters: z.object({ query: z.string() }),
-  execute: async ({ query }) => {
-    const result = await client.search(query);
-    return result.data;
-  },
+const { text } = await generateText({
+  model: "openai/gpt-5-mini",
+  prompt: "What changed in the latest Next.js release? Read the release notes.",
+  tools: { webSearch: webSearch(), scrape: scrape() },
+  stopWhen: isStepCount(5),
 });
 ```
 
+The tools read `SUPRSONIC_API_KEY` (or pass `{ apiKey }`). Named tools: `webSearch` (Google web, News, Scholar,
+Shopping, Maps places and reviews, or a written answer with citations), `scrape`, `research`, `screenshot`,
+`enrichCompany`, `findEmail`, `verifyEmail`, `siteIntel`, `generateImage` and `transcribe`; `suprsonicTools()` gives
+every capability, or `suprsonicTools({}, ["search", "scrape"])` only the ones named. A call that fails costs nothing,
+and a key out of credits answers with a link to add them.
+
+Get a key with 25 free credits at [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key?utm_source=npm&utm_medium=readme&utm_campaign=ai_sdk).
+Credits are bought once, with no subscription, and never expire: [$99 for 9,000](https://suprsonic.ai/get-api-key?buy_pack=pro_99&utm_source=npm&utm_medium=readme&utm_campaign=ai_sdk),
+[$250 for 23,000](https://suprsonic.ai/get-api-key?buy_pack=volume_250&utm_source=npm&utm_medium=readme&utm_campaign=ai_sdk),
+a [$500 prepaid balance](https://suprsonic.ai/get-api-key?buy_pack=balance_500&utm_source=npm&utm_medium=readme&utm_campaign=ai_sdk) priced per 1,000 calls,
+or [$9 for 500](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=npm&utm_medium=readme&utm_campaign=ai_sdk) to start.
+
 ## 1-Line Drop-In Replacements & Per-1,000 Prepaid Balance
 
-Already running SerpAPI, Firecrawl, Hunter.io, ZeroBounce, People Data Labs, or BuiltWith in production? Suprsonic serves their exact request and JSON response shapes so you can switch by changing one base URL (`SUPRSONIC_DROP_IN_URLS`) and passing your Suprsonic `omk_...` key:
+Client code written for SerpAPI, Firecrawl, Hunter.io, ZeroBounce's /v2/validate, People Data Labs or BuiltWith requests can switch by changing one base URL (`SUPRSONIC_DROP_IN_URLS`) and passing your Suprsonic `omk_...` key. Suprsonic answers with that API's field names; some fields stay empty, and each guide at [suprsonic.ai/switch](https://suprsonic.ai/switch) lists what differs. Suprsonic is not affiliated with or endorsed by SerpAPI, Firecrawl, Hunter.io, ZeroBounce, People Data Labs or BuiltWith; their names are trademarks of their owners, used here only to say which requests Suprsonic accepts.
 
 - **SerpAPI** (`https://suprsonic.ai/v1/serpapi`): `$3` per 1,000 Google Web/News/Scholar/Shopping searches, `$6` per 1,000 Google Maps searches, `$3` per 1,000 Google Maps Reviews pages
 - **Firecrawl** (`https://suprsonic.ai/v1/firecrawl`): `POST /v1/scrape` & `POST /v2/scrape` at `$1` fast, `$5` JS-rendered, `$25` anti-bot stealth per 1,000
 - **Hunter.io** (`https://suprsonic.ai/v1/hunter`): `GET /v2/email-verifier` (`$6` per 1,000) and `GET /v2/email-finder` (`$40` per 1,000 found work emails; misses free)
-- **ZeroBounce** (`https://suprsonic.ai/v1/zerobounce`): `GET /v2/validate` at `$6` per 1,000
-- **People Data Labs** (`https://suprsonic.ai/v1/pdl`): `GET /v5/company/enrich` at `$25` per 1,000
-- **BuiltWith** (`https://suprsonic.ai/v1/builtwith`): `GET /v21/api.json` at `$7` per 1,000
+- **Email validation API** (`https://suprsonic.ai/v1/email-validation`): `GET /v2/validate` requests at `$6` per 1,000
+- **People Data Labs** (`https://suprsonic.ai/v1/pdl`): `GET /v5/company/enrich` at `$10` per 1,000
+- **BuiltWith** (`https://suprsonic.ai/v1/builtwith`): `GET /v21/api.json` at `$2` per 1,000
 
 Prepaid dollar balances start at `$25` with no subscription and never expire ([suprsonic.ai/switch](https://suprsonic.ai/switch)).
 

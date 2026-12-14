@@ -1,7 +1,7 @@
 {
   "name": "suprsonic",
-  "version": "0.3.4",
-  "description": "Suprsonic TypeScript SDK. One API key for Google Search & Maps, web scraping, email verification & finding, company enrichment, and drop-in SerpAPI/Firecrawl/Hunter.io replacements.",
+  "version": "0.3.5",
+  "description": "Suprsonic TypeScript SDK. One API key for Google Search & Maps, web scraping, screenshots, research, email verification & finding, company enrichment, images and transcription, plus drop-in SerpAPI/Firecrawl/Hunter.io replacements. Vercel AI SDK tools: suprsonic-ai-sdk.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -37,15 +37,18 @@
     "ai-agent",
     "unified-api",
     "sdk",
-    "serpapi-alternative",
-    "firecrawl-alternative",
-    "hunter-alternative",
-    "zerobounce-alternative",
+    "serp-api",
+    "markdown-scraper",
+    "web-search",
     "google-maps-api",
     "web-scraping",
     "email-verification",
     "email-finder",
     "company-enrichment",
-    "mcp"
+    "mcp",
+    "ai-sdk",
+    "vercel-ai-sdk",
+    "ai-sdk-tools",
+    "agent-tools"
   ]
 }
