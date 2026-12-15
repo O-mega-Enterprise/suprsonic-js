@@ -1,6 +1,6 @@
 {
   "name": "suprsonic",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "Suprsonic TypeScript SDK. One API key for Google Search & Maps, web scraping, screenshots, research, email verification & finding, company enrichment, images and transcription, plus drop-in SerpAPI/Firecrawl/Hunter.io replacements. Vercel AI SDK tools: suprsonic-ai-sdk.",
   "license": "MIT",
   "type": "module",

@@ -13,7 +13,11 @@ npm install suprsonic
 ```typescript
 import { Suprsonic } from "suprsonic";
 
-const client = new Suprsonic("omk_your_key");
+const client = new Suprsonic(); // reads SUPRSONIC_API_KEY from env (or pass "omk_your_key")
+
+// Verify key and check live credits + USD balance (0 credits)
+const acct = await client.account();
+console.log(acct.credits, acct.balance_usd);
 
 // Search the web, Google Maps, Reviews, Scholar, Shopping, or News
 const result = await client.search("latest AI funding rounds", { mode: "serp" });
@@ -77,7 +81,11 @@ On failure, `success` is `false` and `error` contains the details (see below).
 ```typescript
 import { Suprsonic, SuprsonicError } from "suprsonic";
 
-const client = new Suprsonic("omk_your_key");
+const client = new Suprsonic(); // reads SUPRSONIC_API_KEY from env (or pass "omk_your_key")
+
+// Verify key and check live credits + USD balance (0 credits)
+const acct = await client.account();
+console.log(acct.credits, acct.balance_usd);
 
 try {
   const result = await client.search("latest AI funding rounds");
@@ -103,7 +111,7 @@ Error object structure:
   "type": "billing_error",
   "title": "Insufficient credits",
   "status": 402,
-  "detail": "Your account has 0 credits remaining. Add credits at suprsonic.ai/app/billing.",
+  "detail": "Your account has 0 credits remaining. Add credits at https://suprsonic.ai/app/api.",
   "is_retriable": false,
   "retry_after_seconds": null,
   "error_category": "billing"
@@ -119,16 +127,14 @@ Error categories: `transient` (retry safe), `permanent` (bad request), `authenti
 Use the `/v1/tools` endpoint to get Suprsonic capabilities as OpenAI-compatible function definitions:
 
 ```typescript
-const toolsRes = await fetch("https://suprsonic.ai/v1/tools", {
-  headers: { Authorization: "Bearer omk_your_key" },
-});
-const tools = await toolsRes.json();
+const toolRes = await fetch("https://suprsonic.ai/v1/tools?format=openai");
+const tool = await toolRes.json();
 
-// Pass directly to OpenAI
+// Pass as a single-element array to OpenAI
 const completion = await openai.chat.completions.create({
   model: "gpt-4o",
   messages: [{ role: "user", content: "Search for recent SpaceX launches" }],
-  tools: tools,
+  tools: [tool],
 });
 ```
 
@@ -170,6 +176,9 @@ or [$9 for 500](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source
 Client code written for SerpAPI, Firecrawl, Hunter.io, ZeroBounce's /v2/validate, People Data Labs or BuiltWith requests can switch by changing one base URL (`SUPRSONIC_DROP_IN_URLS`) and passing your Suprsonic `omk_...` key. Suprsonic answers with that API's field names; some fields stay empty, and each guide at [suprsonic.ai/switch](https://suprsonic.ai/switch) lists what differs. Suprsonic is not affiliated with or endorsed by SerpAPI, Firecrawl, Hunter.io, ZeroBounce, People Data Labs or BuiltWith; their names are trademarks of their owners, used here only to say which requests Suprsonic accepts.
 
 - **SerpAPI** (`https://suprsonic.ai/v1/serpapi`): `$3` per 1,000 Google Web/News/Scholar/Shopping searches, `$6` per 1,000 Google Maps searches, `$3` per 1,000 Google Maps Reviews pages
+- **Tavily** (`https://suprsonic.ai/v1/tavily`): `POST /search` and `POST /extract`
+- **Exa** (`https://suprsonic.ai/v1/exa`): `POST /search` and `POST /contents`
+- **Apify** (`https://suprsonic.ai/v1/apify`): `POST /v2/acts/{actor_id}/run-sync-get-dataset-items`
 - **Firecrawl** (`https://suprsonic.ai/v1/firecrawl`): `POST /v1/scrape` & `POST /v2/scrape` at `$1` fast, `$5` JS-rendered, `$25` anti-bot stealth per 1,000
 - **Hunter.io** (`https://suprsonic.ai/v1/hunter`): `GET /v2/email-verifier` (`$6` per 1,000) and `GET /v2/email-finder` (`$40` per 1,000 found work emails; misses free)
 - **Email validation API** (`https://suprsonic.ai/v1/email-validation`): `GET /v2/validate` requests at `$6` per 1,000
