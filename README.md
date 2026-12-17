@@ -23,12 +23,18 @@ console.log(acct.credits, acct.balance_usd);
 const result = await client.search("latest AI funding rounds", { mode: "serp" });
 console.log(result.data);
 
-const maps = await client.search("specialty coffee in Austin", {
-  mode: "serp",
-  vertical: "maps",
+const maps = await client.googleMaps("specialty coffee in Austin", {
   ll: "@30.2672,-97.7431,13z",
 });
 console.log(maps.data);
+
+// Download a public video or extract MP3 audio (with automatic long-video polling)
+const dl = await client.videoDownload("https://www.youtube.com/watch?v=jNQXAC9IVRw", {
+  quality: "720",
+  format: "mp4",
+  wait: true,
+});
+console.log(dl.data?.download_url);
 
 // Scrape a webpage into clean Markdown ($1 static / $5 JS-rendered per 1,000)
 const page = await client.scrape("https://example.com", { mode: "standard" });
@@ -43,13 +49,17 @@ const email = await client.emails.find({
 });
 console.log(check.data, email.data);
 
-// Enrich a company by domain ($25 per 1,000)
+// Enrich a company by domain ($10 per 1,000)
 const company = await client.companies.find({ domain: "stripe.com" });
 console.log(company.data);
 
 // Any of the 26 capabilities via .run()
 const screenshot = await client.run("screenshot", { url: "https://example.com" });
 ```
+
+## Non-Expiring Packs & Keyless x402 / Stripe MPP
+
+Start with 25 free credits at [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key), then fund a one-time non-expiring credit pack starting at [$9 Starter Pack (500 credits)](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk) or a [$25 prepaid volume balance](https://suprsonic.ai/get-api-key?buy_pack=balance_25&utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk). Autonomous agents can also call 26 endpoints ($0.01 to $0.09/call, including `/api/pay/video-download`, `/api/pay/subtitle`, and `/api/pay/stt`) with zero API key via [suprsonic.ai/pay-per-call](https://suprsonic.ai/pay-per-call) (`https://suprsonic.ai/openapi.json`).
 
 ## Response Format
 

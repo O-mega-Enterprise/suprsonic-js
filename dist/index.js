@@ -14,7 +14,7 @@
  * are auto-generated from unified-apis.json. Use client.run() for any capability.
  */
 import { bindGeneratedMethods } from "./generated.js";
-export const SDK_VERSION = "0.3.6";
+export const SDK_VERSION = "0.3.7";
 export class SuprsonicError extends Error {
     status;
     detail;
@@ -167,5 +167,36 @@ export class Suprsonic {
             body: JSON.stringify({ capability, params }),
         });
         return this.parseAgentResponse(resp, options.raiseOnError);
+    }
+    /**
+     * Download a public video or extract MP3/M4A audio (POST /v1/video/download).
+     * Pass either a URL string + options or an options object. Set `wait: true` to poll
+     * `job_id` automatically (at 0 credits while processing) when long videos return `status: "processing"`.
+     */
+    async videoDownload(urlOrOpts, extraOpts = {}, requestOptions = {}) {
+        const merged = typeof urlOrOpts === "string" ? { url: urlOrOpts, ...extraOpts } : { ...urlOrOpts };
+        const { wait = false, pollIntervalMs = 3000, maxWaitMs = 120_000, ...params } = merged;
+        let result = await this.run("video-download", params, requestOptions);
+        if (!wait || !result.success || !result.data)
+            return result;
+        const deadline = Date.now() + maxWaitMs;
+        while (result.success && result.data && result.data.status === "processing") {
+            const jobId = typeof result.data.job_id === "string" ? result.data.job_id : null;
+            if (!jobId || Date.now() >= deadline)
+                break;
+            const delay = Math.max(0, Math.min(pollIntervalMs, deadline - Date.now()));
+            if (delay > 0)
+                await new Promise((resolve) => setTimeout(resolve, delay));
+            result = await this.run("video-download", { job_id: jobId }, requestOptions);
+        }
+        return result;
+    }
+    /** Search Google Maps places (20 places/page with address, phone, website, rating, place_id). */
+    async googleMaps(query, opts = {}, requestOptions = {}) {
+        return this.run("search", { query, mode: "serp", vertical: "maps", ...opts }, requestOptions);
+    }
+    /** Fetch paginated Google Maps reviews by place_id, data_id, or cid. */
+    async googleMapsReviews(query, opts = {}, requestOptions = {}) {
+        return this.run("search", { query, mode: "serp", vertical: "reviews", ...opts }, requestOptions);
     }
 }

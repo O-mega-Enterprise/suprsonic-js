@@ -16,7 +16,7 @@
 
 import { bindGeneratedMethods, type GeneratedMethods } from "./generated.js";
 
-export const SDK_VERSION = "0.3.6";
+export const SDK_VERSION = "0.3.7";
 
 export interface SuprsonicErrorPayload {
   type?: string;
@@ -95,8 +95,9 @@ interface CapabilityNamespace {
 }
 
 // Declaration merging: adds generated method types (search, scrape, etc.) for autocomplete,
-// excluding the four that are redefined as CapabilityNamespace objects below.
-export interface Suprsonic extends Omit<GeneratedMethods, "emails" | "profiles" | "companies" | "documents"> {}
+// excluding the four that are redefined as CapabilityNamespace objects below and videoDownload
+// (overridden below with optional wait/polling support).
+export interface Suprsonic extends Omit<GeneratedMethods, "emails" | "profiles" | "companies" | "documents" | "videoDownload"> {}
 
 export class Suprsonic {
   private apiKey: string;
@@ -231,5 +232,62 @@ export class Suprsonic {
       body: JSON.stringify({ capability, params }),
     });
     return this.parseAgentResponse(resp, options.raiseOnError);
+  }
+
+  /**
+   * Download a public video or extract MP3/M4A audio (POST /v1/video/download).
+   * Pass either a URL string + options or an options object. Set `wait: true` to poll
+   * `job_id` automatically (at 0 credits while processing) when long videos return `status: "processing"`.
+   */
+  async videoDownload(
+    urlOrOpts: string | {
+      url?: string;
+      job_id?: string;
+      quality?: "360" | "480" | "720" | "1080" | "best";
+      format?: "mp4" | "mp3" | "m4a";
+      wait?: boolean;
+      pollIntervalMs?: number;
+      maxWaitMs?: number;
+    },
+    extraOpts: {
+      quality?: "360" | "480" | "720" | "1080" | "best";
+      format?: "mp4" | "mp3" | "m4a";
+      wait?: boolean;
+      pollIntervalMs?: number;
+      maxWaitMs?: number;
+    } = {},
+    requestOptions: SuprsonicRequestOptions = {},
+  ): Promise<SuprsonicResult> {
+    const merged = typeof urlOrOpts === "string" ? { url: urlOrOpts, ...extraOpts } : { ...urlOrOpts };
+    const { wait = false, pollIntervalMs = 3000, maxWaitMs = 120_000, ...params } = merged;
+    let result = await this.run("video-download", params, requestOptions);
+    if (!wait || !result.success || !result.data) return result;
+    const deadline = Date.now() + maxWaitMs;
+    while (result.success && result.data && result.data.status === "processing") {
+      const jobId = typeof result.data.job_id === "string" ? result.data.job_id : null;
+      if (!jobId || Date.now() >= deadline) break;
+      const delay = Math.max(0, Math.min(pollIntervalMs, deadline - Date.now()));
+      if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+      result = await this.run("video-download", { job_id: jobId }, requestOptions);
+    }
+    return result;
+  }
+
+  /** Search Google Maps places (20 places/page with address, phone, website, rating, place_id). */
+  async googleMaps(
+    query: string,
+    opts: { country?: string; language?: string; page?: number; ll?: string } = {},
+    requestOptions: SuprsonicRequestOptions = {},
+  ): Promise<SuprsonicResult> {
+    return this.run("search", { query, mode: "serp", vertical: "maps", ...opts }, requestOptions);
+  }
+
+  /** Fetch paginated Google Maps reviews by place_id, data_id, or cid. */
+  async googleMapsReviews(
+    query: string,
+    opts: { country?: string; language?: string; sort_by?: string; page_token?: string } = {},
+    requestOptions: SuprsonicRequestOptions = {},
+  ): Promise<SuprsonicResult> {
+    return this.run("search", { query, mode: "serp", vertical: "reviews", ...opts }, requestOptions);
   }
 }

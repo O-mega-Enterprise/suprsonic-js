@@ -14,7 +14,7 @@
  * are auto-generated from unified-apis.json. Use client.run() for any capability.
  */
 import { type GeneratedMethods } from "./generated.js";
-export declare const SDK_VERSION = "0.3.6";
+export declare const SDK_VERSION = "0.3.7";
 export interface SuprsonicErrorPayload {
     type?: string;
     title?: string;
@@ -75,7 +75,7 @@ export declare const SUPRSONIC_DROP_IN_URLS: {
 interface CapabilityNamespace {
     find(params: Record<string, unknown>): Promise<SuprsonicResult>;
 }
-export interface Suprsonic extends Omit<GeneratedMethods, "emails" | "profiles" | "companies" | "documents"> {
+export interface Suprsonic extends Omit<GeneratedMethods, "emails" | "profiles" | "companies" | "documents" | "videoDownload"> {
 }
 export declare class Suprsonic {
     private apiKey;
@@ -94,5 +94,39 @@ export declare class Suprsonic {
     ask(request: string, options?: SuprsonicRequestOptions): Promise<SuprsonicResult>;
     /** Call any capability via the Agent API. */
     run(capability: string, params?: Record<string, unknown>, options?: SuprsonicRequestOptions): Promise<SuprsonicResult>;
+    /**
+     * Download a public video or extract MP3/M4A audio (POST /v1/video/download).
+     * Pass either a URL string + options or an options object. Set `wait: true` to poll
+     * `job_id` automatically (at 0 credits while processing) when long videos return `status: "processing"`.
+     */
+    videoDownload(urlOrOpts: string | {
+        url?: string;
+        job_id?: string;
+        quality?: "360" | "480" | "720" | "1080" | "best";
+        format?: "mp4" | "mp3" | "m4a";
+        wait?: boolean;
+        pollIntervalMs?: number;
+        maxWaitMs?: number;
+    }, extraOpts?: {
+        quality?: "360" | "480" | "720" | "1080" | "best";
+        format?: "mp4" | "mp3" | "m4a";
+        wait?: boolean;
+        pollIntervalMs?: number;
+        maxWaitMs?: number;
+    }, requestOptions?: SuprsonicRequestOptions): Promise<SuprsonicResult>;
+    /** Search Google Maps places (20 places/page with address, phone, website, rating, place_id). */
+    googleMaps(query: string, opts?: {
+        country?: string;
+        language?: string;
+        page?: number;
+        ll?: string;
+    }, requestOptions?: SuprsonicRequestOptions): Promise<SuprsonicResult>;
+    /** Fetch paginated Google Maps reviews by place_id, data_id, or cid. */
+    googleMapsReviews(query: string, opts?: {
+        country?: string;
+        language?: string;
+        sort_by?: string;
+        page_token?: string;
+    }, requestOptions?: SuprsonicRequestOptions): Promise<SuprsonicResult>;
 }
 export {};
