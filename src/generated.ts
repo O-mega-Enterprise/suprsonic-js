@@ -12,7 +12,7 @@ export interface GeneratedMethods {
   profiles(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
   /** Find professional email addresses. Cost: 2 credits. */
   emails(first_name: string, last_name: string, domain: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-  /** Find a person's direct phone numbers. Cost: 30 credits. */
+  /** Find a person's direct phone numbers. Cost: 29 credits. */
   phones(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
   /** Generate images from text prompts. Cost: 1 credits. */
   generateImage(prompt: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;

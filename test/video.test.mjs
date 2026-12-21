@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { SDK_VERSION, Suprsonic, SuprsonicError } from "../dist/index.js";
+import { readFileSync } from "node:fs";
+
+const source = "https://example.org/v";
+const media = "https://cdn.example.org/v.mp4";
+const job = { job_id: "vdl_long" };
+const pending = { success: true, data: { ...job, status: "processing", retry_after_seconds: 20 } };
+const done = { success: true, data: { ...job, status: "done", download_url: media } };
+
+function fixture(t, answers) {
+  const calls = [];
+  const delays = [];
+  const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.equal(SDK_VERSION, manifest.version);
+  t.mock.method(globalThis, "setTimeout", (resolve, ms) => {
+    delays.push(ms);
+    resolve();
+  });
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(url, "https://suprsonic.ai/v1/agent");
+    const { capability, params } = JSON.parse(init.body);
+    assert.equal(capability, "video-download");
+    assert.equal(init.headers["User-Agent"], "suprsonic-js/" + SDK_VERSION);
+    calls.push({ params, key: init.headers["Idempotency-Key"] });
+    const answer = answers.shift();
+    assert.ok(answer, "unexpected call after completion");
+    return Response.json(answer, { status: answer.error?.status ?? 200 });
+  });
+  return { client: new Suprsonic("fixture"), calls, delays };
+}
+
+test("the start key protects retries of the start, every job check reads its current state", async (t) => {
+  const { client, calls, delays } = fixture(t, [pending, pending, done, done]);
+  const options = Object.freeze({ idempotencyKey: "test-start" });
+  const result = await client.videoDownload(source, { wait: true }, options);
+  assert.equal(result.data.download_url, media);
+  assert.deepEqual(delays, [20000, 20000]);
+  await client.videoDownload(source, {}, options);
+  assert.deepEqual(calls, [
+    { params: { url: source }, key: "test-start" },
+    { params: job, key: undefined },
+    { params: job, key: undefined },
+    { params: { url: source }, key: "test-start" },
+  ]);
+});
+
+test("a resumed job keeps the caller's poll interval and error policy", async (t) => {
+  const { client, delays, calls } = fixture(t, [pending, { success: false, error: { status: 402, detail: "Out of credits" } }]);
+  await assert.rejects(client.videoDownload({ ...job, wait: true, pollIntervalMs: 125 }, {}, {
+    idempotencyKey: "resume", raiseOnError: true,
+  }), (error) => error instanceof SuprsonicError && error.status === 402);
+  assert.deepEqual(delays, [125]);
+  assert.deepEqual(calls, [{ params: job, key: "resume" }, { params: job, key: undefined }]);
+});
+
+test("pending results remain available to callers that handle their own checks", async (t) => {
+  const { client, calls, delays } = fixture(t, [pending, pending]);
+  assert.equal((await client.videoDownload(source)).data.job_id, job.job_id);
+  assert.equal((await client.videoDownload({ ...job, wait: true, maxWaitMs: 0 })).data.job_id, job.job_id);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(delays, []);
+});

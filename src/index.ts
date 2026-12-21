@@ -16,7 +16,7 @@
 
 import { bindGeneratedMethods, type GeneratedMethods } from "./generated.js";
 
-export const SDK_VERSION = "0.3.7";
+export const SDK_VERSION = "0.3.8";
 
 export interface SuprsonicErrorPayload {
   type?: string;
@@ -259,16 +259,20 @@ export class Suprsonic {
     requestOptions: SuprsonicRequestOptions = {},
   ): Promise<SuprsonicResult> {
     const merged = typeof urlOrOpts === "string" ? { url: urlOrOpts, ...extraOpts } : { ...urlOrOpts };
-    const { wait = false, pollIntervalMs = 3000, maxWaitMs = 120_000, ...params } = merged;
+    const { wait = false, pollIntervalMs, maxWaitMs = 120_000, ...params } = merged;
     let result = await this.run("video-download", params, requestOptions);
     if (!wait || !result.success || !result.data) return result;
+    // The key replays the original request. A job check has a different body and needs a fresh answer.
+    const { idempotencyKey: _startKey, ...checkOptions } = requestOptions;
     const deadline = Date.now() + maxWaitMs;
     while (result.success && result.data && result.data.status === "processing") {
       const jobId = typeof result.data.job_id === "string" ? result.data.job_id : null;
       if (!jobId || Date.now() >= deadline) break;
-      const delay = Math.max(0, Math.min(pollIntervalMs, deadline - Date.now()));
+      const after = result.data.retry_after_seconds;
+      const interval = pollIntervalMs ?? (typeof after === "number" && after > 0 ? after * 1000 : 3000);
+      const delay = Math.max(0, Math.min(interval, deadline - Date.now()));
       if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
-      result = await this.run("video-download", { job_id: jobId }, requestOptions);
+      result = await this.run("video-download", { job_id: jobId }, checkOptions);
     }
     return result;
   }
