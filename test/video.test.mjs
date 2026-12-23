@@ -62,3 +62,18 @@ test("pending results remain available to callers that handle their own checks",
   assert.equal(calls.length, 2);
   assert.deepEqual(delays, []);
 });
+
+test("videoInfo passes captions and caption_times and videoWatch passes url and options", async (t) => {
+  const seen = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    seen.push(JSON.parse(init.body));
+    return Response.json({ success: true, data: { ok: true }, credits_used: 1 });
+  });
+  const client = new Suprsonic("fixture");
+  await client.videoInfo(source, { captions: "original", caption_times: true });
+  await client.videoWatch(source, { end_seconds: 60 });
+  assert.deepEqual(seen, [
+    { capability: "video-info", params: { url: source, captions: "original", caption_times: true } },
+    { capability: "video-watch", params: { url: source, end_seconds: 60 } },
+  ]);
+});

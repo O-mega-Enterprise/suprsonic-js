@@ -16,7 +16,7 @@
 
 import { bindGeneratedMethods, type GeneratedMethods } from "./generated.js";
 
-export const SDK_VERSION = "0.3.8";
+export const SDK_VERSION = "0.3.9";
 
 export interface SuprsonicErrorPayload {
   type?: string;

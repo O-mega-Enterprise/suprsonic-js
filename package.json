@@ -1,6 +1,6 @@
 {
   "name": "suprsonic",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "Suprsonic TypeScript SDK. One API key for Video Download, Google Search & Maps, web scraping, screenshots, research, email verification & finding, company enrichment, SRT subtitles, images and transcription, plus 9 drop-in APIs and keyless x402/MPP endpoints.",
   "license": "MIT",
   "type": "module",
@@ -53,6 +53,7 @@
     "agent-tools",
     "video-download-api",
     "youtube-transcript-api",
+    "tiktok-transcript-api",
     "subtitle-api",
     "x402",
     "stripe-mpp"

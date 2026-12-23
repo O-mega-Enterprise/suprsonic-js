@@ -28,6 +28,19 @@ const maps = await client.googleMaps("specialty coffee in Austin", {
 });
 console.log(maps.data);
 
+// Read a YouTube video's or TikTok's captions (1 credit, 0 when none; $2 / 1,000 from a balance)
+const caps = await client.videoInfo("https://www.youtube.com/watch?v=jNQXAC9IVRw", {
+  captions: "original",
+  caption_times: true,
+});
+console.log(caps.data?.captions);
+
+// Or list the videos of a YouTube channel, playlist, or TikTok account
+const videos = await client.videoInfo("https://www.tiktok.com/@nasa", { max_videos: 50 });
+
+// Watch a video from its link (time-stamped frames + transcript)
+const watched = await client.videoWatch("https://www.youtube.com/watch?v=jNQXAC9IVRw", { end_seconds: 60 });
+
 // Download a public video or extract MP3 audio (with automatic long-video polling)
 const dl = await client.videoDownload("https://www.youtube.com/watch?v=jNQXAC9IVRw", {
   quality: "720",
@@ -59,7 +72,7 @@ const screenshot = await client.run("screenshot", { url: "https://example.com" }
 
 ## Non-Expiring Packs & Keyless x402 / Stripe MPP
 
-Start with 25 free credits at [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key), then fund a one-time non-expiring credit pack starting at [$9 Starter Pack (500 credits)](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk) or a [$25 prepaid volume balance](https://suprsonic.ai/get-api-key?buy_pack=balance_25&utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk). Autonomous agents can also call 26 endpoints ($0.01 to $0.09/call, including `/api/pay/video-download`, `/api/pay/subtitle`, and `/api/pay/stt`) with zero API key via [suprsonic.ai/pay-per-call](https://suprsonic.ai/pay-per-call) (`https://suprsonic.ai/openapi.json`).
+Start with 25 free credits at [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key) (or try YouTube and TikTok captions with no account at [suprsonic.ai/youtube-transcript](https://suprsonic.ai/youtube-transcript?utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk) and [suprsonic.ai/tiktok-transcript](https://suprsonic.ai/tiktok-transcript?utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk)), then fund a one-time non-expiring credit pack starting at [$9 Starter Pack (500 credits)](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk) or a [$25 prepaid volume balance](https://suprsonic.ai/get-api-key?buy_pack=balance_25&utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk) ($2 / 1,000 video details and captions, 0 when a video has none). Autonomous agents can also call 26 endpoints ($0.01 to $0.09/call, including `/api/pay/video-download`, `/api/pay/subtitle`, and `/api/pay/stt`) with zero API key via [suprsonic.ai/pay-per-call](https://suprsonic.ai/pay-per-call) (`https://suprsonic.ai/openapi.json`).
 
 ## Response Format
 

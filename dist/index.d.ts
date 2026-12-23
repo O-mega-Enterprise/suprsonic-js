@@ -14,7 +14,7 @@
  * are auto-generated from unified-apis.json. Use client.run() for any capability.
  */
 import { type GeneratedMethods } from "./generated.js";
-export declare const SDK_VERSION = "0.3.8";
+export declare const SDK_VERSION = "0.3.9";
 export interface SuprsonicErrorPayload {
     type?: string;
     title?: string;

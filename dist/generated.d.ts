@@ -14,7 +14,7 @@ export interface GeneratedMethods {
     generateImage(prompt: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Convert text to speech audio. Cost: 2 credits. */
     tts(text: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-    /** Transcribe audio to text with timestamps. Cost: 2 credits. */
+    /** Transcribe audio, or a video from its link, to text with a time for every word. Cost: 2 credits for the first 10 minutes of sound, then 1 per 2 minutes. */
     stt(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Generate sound effects and short music tracks from text prompts (NOT speech: use tts for spoken voice). Cost: 4 credits. */
     generateSound(prompt: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
@@ -28,11 +28,11 @@ export interface GeneratedMethods {
     verifyEmail(email: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Check whether a phone number is valid and in service, its line type and carrier. Cost: 3 credits. */
     verifyPhone(number: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-    /** Transcribe audio, video or a YouTube video with speaker diarization and timestamps. Cost: 3 credits. */
+    /** Transcribe audio, a video file or a video from its link, with speaker diarization and timestamps. Cost: 3 credits for the first 10 minutes of sound, then 1 per 2 minutes. */
     transcribe(audio_url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Extract structured data from invoices and receipts. Cost: 3 credits. */
     parseInvoice(document_url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-    /** Generate SRT/VTT subtitles from audio or video. Cost: 2 credits. */
+    /** Generate SRT/VTT subtitles from audio, a video file or a video's link. Cost: 2 credits for the first 10 minutes of sound, then 1 per 2 minutes. */
     generateSubtitles(audio_url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Convert documents, web pages, spreadsheets and images between formats. Cost: 2 credits. */
     convertFile(file_url: string, source_format: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
@@ -46,10 +46,12 @@ export interface GeneratedMethods {
     siteIntel(domain: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Multi-step deep research: search, scrape, enrich entities, and synthesize into a cited report. Cost: 10 credits. */
     research(query: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-    /** Extract video metadata, available formats, and thumbnail from any URL. Cost: 1 credits. */
+    /** Get one video's details, formats and captions (YouTube, TikTok), or the videos of a whole channel, playlist or account. Cost: 1 credits. */
     videoInfo(url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Download video from any URL and return a temporary download link. Cost: 3 credits. */
     videoDownload(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
+    /** Watch a video from its link: time-stamped pictures of what is shown and a time-stamped transcript of what is said. Cost: 5 credits. */
+    videoWatch(url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Find domain names and the extensions that fit a business. Cost: 5 credits. */
     domains(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
 }

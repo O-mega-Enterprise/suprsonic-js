@@ -28,6 +28,7 @@ export function bindGeneratedMethods(client) {
         research(query, opts = {}) { return client.run("research", { query, ...opts }); },
         videoInfo(url, opts = {}) { return client.run("video-info", { url, ...opts }); },
         videoDownload(opts = {}) { return client.run("video-download", opts); },
+        videoWatch(url, opts = {}) { return client.run("video-watch", { url, ...opts }); },
         domains(opts = {}) { return client.run("domains", opts); },
     };
 }
