@@ -10,6 +10,8 @@ npm install suprsonic
 
 ## Usage
 
+Works with `import` and with `require` (`const { Suprsonic } = require("suprsonic");`), in JavaScript and TypeScript.
+
 ```typescript
 import { Suprsonic } from "suprsonic";
 
