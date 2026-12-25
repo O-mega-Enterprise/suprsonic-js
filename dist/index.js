@@ -14,10 +14,11 @@
  * are auto-generated from unified-apis.json. Use client.run() for any capability.
  */
 import { bindGeneratedMethods } from "./generated.js";
-export const SDK_VERSION = "0.3.11";
+export const SDK_VERSION = "0.3.12";
 export class SuprsonicError extends Error {
     status;
     detail;
+    code;
     errorCategory;
     isRetriable;
     retryAfterSeconds;
@@ -31,6 +32,7 @@ export class SuprsonicError extends Error {
         this.name = "SuprsonicError";
         this.status = payload.status ?? fallbackStatus;
         this.detail = baseMsg;
+        this.code = payload.code;
         this.errorCategory = payload.error_category;
         this.isRetriable = Boolean(payload.is_retriable);
         this.retryAfterSeconds = payload.retry_after_seconds ?? null;
@@ -177,12 +179,15 @@ export class Suprsonic {
      *
      * With `start_seconds` and `end_seconds` the file is that part of the video alone (up to 180 seconds). More parts of
      * the same video, quality and format within a day are not charged again.
+     *
+     * With `webhook_url` the call returns at once, and the file's link, or why there is none, is sent to that https
+     * address when the download ends. There is nothing to wait for, so `wait` is ignored.
      */
     async videoDownload(urlOrOpts, extraOpts = {}, requestOptions = {}) {
         const merged = typeof urlOrOpts === "string" ? { url: urlOrOpts, ...extraOpts } : { ...urlOrOpts };
         const { wait = false, pollIntervalMs, maxWaitMs = 120_000, ...params } = merged;
         let result = await this.run("video-download", params, requestOptions);
-        if (!wait || !result.success || !result.data)
+        if (!wait || merged.webhook_url || !result.success || !result.data)
             return result;
         // The key replays the original request. A job check has a different body and needs a fresh answer.
         const { idempotencyKey: _startKey, ...checkOptions } = requestOptions;

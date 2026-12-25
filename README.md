@@ -65,6 +65,12 @@ const lecture = await client.videoDownload("https://www.youtube.com/watch?v=q0oc
   maxWaitMs: 20 * 60_000,
 });
 
+// Or have the file's link sent to your own server when it is ready, signed, with nothing to wait for
+// (https://suprsonic.ai/apis/video-download#webhook)
+const job = await client.videoDownload("https://www.youtube.com/watch?v=q0ocsiac9GA", {
+  webhook_url: "https://api.yourapp.com/hooks/video",
+});
+
 // Scrape a webpage into clean Markdown ($1 static / $5 JS-rendered per 1,000)
 const page = await client.scrape("https://example.com", { mode: "standard" });
 console.log(page.data?.content);

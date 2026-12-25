@@ -16,13 +16,15 @@
 
 import { bindGeneratedMethods, type GeneratedMethods } from "./generated.js";
 
-export const SDK_VERSION = "0.3.11";
+export const SDK_VERSION = "0.3.12";
 
 export interface SuprsonicErrorPayload {
   type?: string;
   title?: string;
   status?: number;
   detail?: string;
+  /** Why, as one stable word for a program to branch on, where the endpoint has one (a video download). */
+  code?: string;
   is_retriable?: boolean;
   retry_after_seconds?: number | null;
   error_category?: string;
@@ -53,6 +55,7 @@ export interface SuprsonicResult {
 export class SuprsonicError extends Error {
   public readonly status: number;
   public readonly detail: string;
+  public readonly code?: string;
   public readonly errorCategory?: string;
   public readonly isRetriable: boolean;
   public readonly retryAfterSeconds: number | null;
@@ -67,6 +70,7 @@ export class SuprsonicError extends Error {
     this.name = "SuprsonicError";
     this.status = payload.status ?? fallbackStatus;
     this.detail = baseMsg;
+    this.code = payload.code;
     this.errorCategory = payload.error_category;
     this.isRetriable = Boolean(payload.is_retriable);
     this.retryAfterSeconds = payload.retry_after_seconds ?? null;
@@ -243,6 +247,9 @@ export class Suprsonic {
    *
    * With `start_seconds` and `end_seconds` the file is that part of the video alone (up to 180 seconds). More parts of
    * the same video, quality and format within a day are not charged again.
+   *
+   * With `webhook_url` the call returns at once, and the file's link, or why there is none, is sent to that https
+   * address when the download ends. There is nothing to wait for, so `wait` is ignored.
    */
   async videoDownload(
     urlOrOpts: string | {
@@ -252,6 +259,7 @@ export class Suprsonic {
       format?: "mp4" | "mp3" | "m4a";
       start_seconds?: number;
       end_seconds?: number;
+      webhook_url?: string;
       wait?: boolean;
       pollIntervalMs?: number;
       maxWaitMs?: number;
@@ -261,6 +269,7 @@ export class Suprsonic {
       format?: "mp4" | "mp3" | "m4a";
       start_seconds?: number;
       end_seconds?: number;
+      webhook_url?: string;
       wait?: boolean;
       pollIntervalMs?: number;
       maxWaitMs?: number;
@@ -270,7 +279,7 @@ export class Suprsonic {
     const merged = typeof urlOrOpts === "string" ? { url: urlOrOpts, ...extraOpts } : { ...urlOrOpts };
     const { wait = false, pollIntervalMs, maxWaitMs = 120_000, ...params } = merged;
     let result = await this.run("video-download", params, requestOptions);
-    if (!wait || !result.success || !result.data) return result;
+    if (!wait || merged.webhook_url || !result.success || !result.data) return result;
     // The key replays the original request. A job check has a different body and needs a fresh answer.
     const { idempotencyKey: _startKey, ...checkOptions } = requestOptions;
     const deadline = Date.now() + maxWaitMs;

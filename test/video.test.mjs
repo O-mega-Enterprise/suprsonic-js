@@ -88,3 +88,10 @@ test("a part of a video is asked for by its seconds, and a job check asks for th
     { url: source, start_seconds: 30, end_seconds: 36 },
   ]);
 });
+
+test("a download with a webhook_url is asked for once and never waited for", async (t) => {
+  const { client, calls } = fixture(t, [pending]);
+  const result = await client.videoDownload(source, { webhook_url: "https://api.example.com/hooks/video", wait: true });
+  assert.equal(result.data.status, "processing");
+  assert.deepEqual(calls.map(({ params }) => params), [{ url: source, webhook_url: "https://api.example.com/hooks/video" }]);
+});

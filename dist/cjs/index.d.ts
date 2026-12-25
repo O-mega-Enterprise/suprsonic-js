@@ -14,12 +14,14 @@
  * are auto-generated from unified-apis.json. Use client.run() for any capability.
  */
 import { type GeneratedMethods } from "./generated.js";
-export declare const SDK_VERSION = "0.3.11";
+export declare const SDK_VERSION = "0.3.12";
 export interface SuprsonicErrorPayload {
     type?: string;
     title?: string;
     status?: number;
     detail?: string;
+    /** Why, as one stable word for a program to branch on, where the endpoint has one (a video download). */
+    code?: string;
     is_retriable?: boolean;
     retry_after_seconds?: number | null;
     error_category?: string;
@@ -51,6 +53,7 @@ export interface SuprsonicResult {
 export declare class SuprsonicError extends Error {
     readonly status: number;
     readonly detail: string;
+    readonly code?: string;
     readonly errorCategory?: string;
     readonly isRetriable: boolean;
     readonly retryAfterSeconds: number | null;
@@ -103,6 +106,9 @@ export declare class Suprsonic {
      *
      * With `start_seconds` and `end_seconds` the file is that part of the video alone (up to 180 seconds). More parts of
      * the same video, quality and format within a day are not charged again.
+     *
+     * With `webhook_url` the call returns at once, and the file's link, or why there is none, is sent to that https
+     * address when the download ends. There is nothing to wait for, so `wait` is ignored.
      */
     videoDownload(urlOrOpts: string | {
         url?: string;
@@ -111,6 +117,7 @@ export declare class Suprsonic {
         format?: "mp4" | "mp3" | "m4a";
         start_seconds?: number;
         end_seconds?: number;
+        webhook_url?: string;
         wait?: boolean;
         pollIntervalMs?: number;
         maxWaitMs?: number;
@@ -119,6 +126,7 @@ export declare class Suprsonic {
         format?: "mp4" | "mp3" | "m4a";
         start_seconds?: number;
         end_seconds?: number;
+        webhook_url?: string;
         wait?: boolean;
         pollIntervalMs?: number;
         maxWaitMs?: number;
