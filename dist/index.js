@@ -14,7 +14,7 @@
  * are auto-generated from unified-apis.json. Use client.run() for any capability.
  */
 import { bindGeneratedMethods } from "./generated.js";
-export const SDK_VERSION = "0.3.10";
+export const SDK_VERSION = "0.3.11";
 export class SuprsonicError extends Error {
     status;
     detail;
@@ -172,6 +172,11 @@ export class Suprsonic {
      * Download a public video or extract MP3/M4A audio (POST /v1/video/download).
      * Pass either a URL string + options or an options object. Set `wait: true` to poll
      * `job_id` automatically (at 0 credits while processing) when long videos return `status: "processing"`.
+     * It stops after `maxWaitMs`, 2 minutes unless you say otherwise. A video of hours can take 15: give it more, or ask
+     * again later with the `job_id` it returned.
+     *
+     * With `start_seconds` and `end_seconds` the file is that part of the video alone (up to 180 seconds). More parts of
+     * the same video, quality and format within a day are not charged again.
      */
     async videoDownload(urlOrOpts, extraOpts = {}, requestOptions = {}) {
         const merged = typeof urlOrOpts === "string" ? { url: urlOrOpts, ...extraOpts } : { ...urlOrOpts };

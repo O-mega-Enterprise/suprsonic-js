@@ -77,3 +77,14 @@ test("videoInfo passes captions and caption_times and videoWatch passes url and 
     { capability: "video-watch", params: { url: source, end_seconds: 60 } },
   ]);
 });
+
+test("a part of a video is asked for by its seconds, and a job check asks for the job alone", async (t) => {
+  const { client, calls } = fixture(t, [pending, done, done]);
+  await client.videoDownload(source, { start_seconds: 0, end_seconds: 9.5, wait: true });
+  await client.videoDownload({ url: source, start_seconds: 30, end_seconds: 36 });
+  assert.deepEqual(calls.map(({ params }) => params), [
+    { url: source, start_seconds: 0, end_seconds: 9.5 },
+    job,
+    { url: source, start_seconds: 30, end_seconds: 36 },
+  ]);
+});

@@ -51,6 +51,20 @@ const dl = await client.videoDownload("https://www.youtube.com/watch?v=jNQXAC9IV
 });
 console.log(dl.data?.download_url);
 
+// Or only some seconds of it. More parts of the same video that day are not charged again
+const clip = await client.videoDownload("https://www.youtube.com/watch?v=jNQXAC9IVRw", {
+  start_seconds: 4,
+  end_seconds: 9,
+  wait: true,
+});
+
+// A recording of hours (up to 12) can take 15 minutes: wait longer than the usual 2
+const lecture = await client.videoDownload("https://www.youtube.com/watch?v=q0ocsiac9GA", {
+  quality: "360",
+  wait: true,
+  maxWaitMs: 20 * 60_000,
+});
+
 // Scrape a webpage into clean Markdown ($1 static / $5 JS-rendered per 1,000)
 const page = await client.scrape("https://example.com", { mode: "standard" });
 console.log(page.data?.content);

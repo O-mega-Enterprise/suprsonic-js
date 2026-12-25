@@ -22,7 +22,7 @@ export interface GeneratedMethods {
   stt(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
   /** Generate sound effects and short music tracks from text prompts (NOT speech: use tts for spoken voice). Cost: 4 credits. */
   generateSound(prompt: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-  /** Send SMS or WhatsApp messages. Default channel is SMS (reliable delivery). WhatsApp requires recipient opt-in: they must have messaged your Business number within 24 hours. Cost: 1 credits. */
+  /** Send SMS or WhatsApp messages. Default channel is SMS (reliable delivery). WhatsApp goes only to a number linked to your own account. Cost: 1 credits. */
   sendMessage(to: string, message: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
   /** Extract structured data from URLs or content. Cost: 3 credits. */
   documents(extraction_prompt: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;

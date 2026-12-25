@@ -16,7 +16,7 @@
 
 import { bindGeneratedMethods, type GeneratedMethods } from "./generated.js";
 
-export const SDK_VERSION = "0.3.10";
+export const SDK_VERSION = "0.3.11";
 
 export interface SuprsonicErrorPayload {
   type?: string;
@@ -238,6 +238,11 @@ export class Suprsonic {
    * Download a public video or extract MP3/M4A audio (POST /v1/video/download).
    * Pass either a URL string + options or an options object. Set `wait: true` to poll
    * `job_id` automatically (at 0 credits while processing) when long videos return `status: "processing"`.
+   * It stops after `maxWaitMs`, 2 minutes unless you say otherwise. A video of hours can take 15: give it more, or ask
+   * again later with the `job_id` it returned.
+   *
+   * With `start_seconds` and `end_seconds` the file is that part of the video alone (up to 180 seconds). More parts of
+   * the same video, quality and format within a day are not charged again.
    */
   async videoDownload(
     urlOrOpts: string | {
@@ -245,6 +250,8 @@ export class Suprsonic {
       job_id?: string;
       quality?: "360" | "480" | "720" | "1080" | "best";
       format?: "mp4" | "mp3" | "m4a";
+      start_seconds?: number;
+      end_seconds?: number;
       wait?: boolean;
       pollIntervalMs?: number;
       maxWaitMs?: number;
@@ -252,6 +259,8 @@ export class Suprsonic {
     extraOpts: {
       quality?: "360" | "480" | "720" | "1080" | "best";
       format?: "mp4" | "mp3" | "m4a";
+      start_seconds?: number;
+      end_seconds?: number;
       wait?: boolean;
       pollIntervalMs?: number;
       maxWaitMs?: number;
