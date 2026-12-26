@@ -8,6 +8,14 @@ TypeScript SDK for [Suprsonic](https://suprsonic.ai). One API key, dozens of cap
 npm install suprsonic
 ```
 
+## Quick sign-in (no copy-paste)
+
+```bash
+npx suprsonic login
+```
+
+Opens a one-click browser approval link, grants 25 free credits (no card), and saves your key to `~/.config/suprsonic/key` (mode `0600`). `new Suprsonic()`, `suprsonic-ai-sdk`, `suprsonic-mcp`, and `uvx suprsonic login` all share that saved key automatically. Check balance anytime with `npx suprsonic status`, or pass `SUPRSONIC_API_KEY` from [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key?utm_source=npm&utm_medium=readme&utm_campaign=typescript_sdk).
+
 ## Usage
 
 Works with `import` and with `require` (`const { Suprsonic } = require("suprsonic");`), in JavaScript and TypeScript.
@@ -15,7 +23,7 @@ Works with `import` and with `require` (`const { Suprsonic } = require("suprsoni
 ```typescript
 import { Suprsonic } from "suprsonic";
 
-const client = new Suprsonic(); // reads SUPRSONIC_API_KEY from env (or pass "omk_your_key")
+const client = new Suprsonic(); // reads SUPRSONIC_API_KEY or ~/.config/suprsonic/key from `npx suprsonic login`
 
 // Verify key and check live credits + USD balance (0 credits)
 const acct = await client.account();

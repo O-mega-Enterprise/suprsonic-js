@@ -1,9 +1,12 @@
 {
   "name": "suprsonic",
-  "version": "0.3.12",
-  "description": "Suprsonic TypeScript SDK. One API key for Video Download, Google Search & Maps, web scraping, screenshots, research, email verification & finding, company enrichment, SRT subtitles, images and transcription, plus 9 drop-in APIs and keyless x402/MPP endpoints.",
+  "version": "0.3.13",
+  "description": "Suprsonic TypeScript SDK and CLI (`npx suprsonic login`). One API key for Video Download, Google Search & Maps, web scraping, screenshots, research, email verification & finding, company enrichment, SRT subtitles, images and transcription, plus 9 drop-in APIs and keyless x402/MPP endpoints.",
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "suprsonic": "./dist/cli.js"
+  },
   "main": "./dist/cjs/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -26,7 +29,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc && tsc -p tsconfig.cjs.json && node -e \"require('fs').writeFileSync('dist/cjs/package.json','{\\\"type\\\":\\\"commonjs\\\"}\\n')\"",
+    "build": "tsc && tsc -p tsconfig.cjs.json && node -e \"const fs=require('fs');fs.writeFileSync('dist/cjs/package.json','{\\\"type\\\":\\\"commonjs\\\"}\\n');fs.chmodSync('dist/cli.js',0o755);\"",
     "test": "node --test test/*.test.mjs",
     "prepublishOnly": "npm run build"
   },

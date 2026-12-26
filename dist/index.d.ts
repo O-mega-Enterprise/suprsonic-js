@@ -14,7 +14,9 @@
  * are auto-generated from unified-apis.json. Use client.run() for any capability.
  */
 import { type GeneratedMethods } from "./generated.js";
-export declare const SDK_VERSION = "0.3.12";
+import { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions } from "./login.js";
+export { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions };
+export declare const SDK_VERSION = "0.3.13";
 export interface SuprsonicErrorPayload {
     type?: string;
     title?: string;
@@ -26,6 +28,8 @@ export interface SuprsonicErrorPayload {
     retry_after_seconds?: number | null;
     error_category?: string;
     alternative_action?: string | null;
+    payment_url?: string | null;
+    offers?: unknown[] | null;
 }
 export interface SuprsonicAccountInfo {
     email?: string;
@@ -58,6 +62,7 @@ export declare class SuprsonicError extends Error {
     readonly isRetriable: boolean;
     readonly retryAfterSeconds: number | null;
     readonly alternativeAction: string | null;
+    readonly paymentUrl: string | null;
     constructor(payload: SuprsonicErrorPayload, fallbackStatus?: number);
 }
 /**
@@ -146,4 +151,3 @@ export declare class Suprsonic {
         page_token?: string;
     }, requestOptions?: SuprsonicRequestOptions): Promise<SuprsonicResult>;
 }
-export {};

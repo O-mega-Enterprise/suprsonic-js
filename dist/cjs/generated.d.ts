@@ -52,6 +52,8 @@ export interface GeneratedMethods {
     videoDownload(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Watch a video from its link: time-stamped pictures of what is shown and a time-stamped transcript of what is said. Cost: 5 credits. */
     videoWatch(url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
+    /** Break down a TikTok, Instagram Reels, YouTube or Facebook video ad into its hook, script, transcript, pacing and scene-by-scene storyboard. Cost: 8 credits. */
+    adBreakdown(url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
     /** Find domain names and the extensions that fit a business. Cost: 5 credits. */
     domains(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
 }

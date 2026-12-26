@@ -1,0 +1,257 @@
+/**
+ * `npx suprsonic login`: connect this machine to a Suprsonic account with nothing to copy.
+ *
+ * Shows one link (RFC 8628 device authorization). Once approved in a browser, saves the API key
+ * to `~/.config/suprsonic/key` (mode 0600), shared with `uvx suprsonic login`, `suprsonic-mcp`,
+ * `suprsonic-ai-sdk`, and the Suprsonic VS Code, Raycast, Alfred, and Obsidian tools.
+ */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+export const DEFAULT_BASE_URL = "https://suprsonic.ai";
+export const DEVICE_GRANT_TYPE = "urn:ietf:params:oauth:grant-type:device_code";
+const CLI_VERSION = "0.3.13";
+const CLI_USER_AGENT = `suprsonic-js/${CLI_VERSION}`;
+const STARTER_PACK_URL = "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=npm&utm_medium=cli&utm_campaign=low_credits";
+const PRO_TRIAL_URL = "https://suprsonic.ai/app/subscription?plan=pro&utm_source=npm&utm_medium=cli&utm_campaign=low_credits";
+export class SignInError extends Error {
+    constructor(message) {
+        super(message);
+        this.name = "SignInError";
+    }
+}
+/** Where the machine's saved Suprsonic API key lives (`$XDG_CONFIG_HOME/suprsonic/key` or `~/.config/suprsonic/key`). */
+export function keyFilePath() {
+    const configRoot = (process.env.XDG_CONFIG_HOME || "").trim() || path.join(os.homedir(), ".config");
+    return path.join(configRoot, "suprsonic", "key");
+}
+/** Read the saved Suprsonic API key from disk, or return an empty string if none is present. */
+export function savedKey() {
+    try {
+        return fs.readFileSync(keyFilePath(), "utf8").trim();
+    }
+    catch {
+        return "";
+    }
+}
+/** Atomically save the API key to `~/.config/suprsonic/key` with `0600` permissions. */
+export function saveKey(key) {
+    const target = keyFilePath();
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    const tmp = path.join(path.dirname(target), `key.${process.pid}.${Date.now()}`);
+    const fd = fs.openSync(tmp, "w", 0o600);
+    try {
+        fs.writeSync(fd, `${key.trim()}\n`, 0, "utf8");
+    }
+    finally {
+        fs.closeSync(fd);
+    }
+    try {
+        fs.chmodSync(tmp, 0o600);
+    }
+    catch {
+        // Ignore on filesystems that do not support POSIX chmod.
+    }
+    fs.renameSync(tmp, target);
+    return target;
+}
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Run the RFC 8628 device authorization flow and return the issued Suprsonic API key. */
+export async function signIn(program, say, options = {}) {
+    const baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/$/, "");
+    const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    const sleep = options.sleep ?? defaultSleep;
+    let startResp;
+    let asked;
+    try {
+        startResp = await fetchImpl(`${baseUrl}/v1/oauth/device`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "User-Agent": CLI_USER_AGENT,
+            },
+            body: new URLSearchParams({ client_id: program }).toString(),
+        });
+        asked = (await startResp.json());
+    }
+    catch (err) {
+        throw new SignInError(`Suprsonic could not be reached: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    if (startResp.status !== 200) {
+        throw new SignInError(String(asked?.error_description || `Suprsonic answered HTTP ${startResp.status}`));
+    }
+    const expiresIn = Number(asked.expires_in) || 600;
+    say(`Open this link on any device and allow it:\n\n  ${asked.verification_uri_complete}\n\n` +
+        `It shows the code ${asked.user_code}. A new account gets 25 free credits, no card.\n` +
+        `Waiting for you, ${Math.max(1, Math.floor(expiresIn / 60))} minutes at most.`);
+    let pauseMs = (Number(asked.interval) || 5) * 1000;
+    const deadline = Date.now() + expiresIn * 1000;
+    while (Date.now() < deadline) {
+        await sleep(pauseMs);
+        let answer;
+        try {
+            const pollResp = await fetchImpl(String(asked.token_endpoint), {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "User-Agent": CLI_USER_AGENT,
+                },
+                body: new URLSearchParams({
+                    grant_type: DEVICE_GRANT_TYPE,
+                    device_code: String(asked.device_code),
+                }).toString(),
+            });
+            answer = (await pollResp.json());
+        }
+        catch {
+            continue;
+        }
+        if (answer?.access_token) {
+            return String(answer.access_token);
+        }
+        if (answer?.error === "slow_down") {
+            pauseMs += 5000;
+        }
+        else if (answer?.error === "access_denied" ||
+            answer?.error === "expired_token" ||
+            answer?.error === "invalid_grant") {
+            throw new SignInError(String(answer.error_description || answer.error));
+        }
+    }
+    throw new SignInError("Nobody allowed it in time. Run `npx suprsonic login` again for a new link.");
+}
+async function fetchAccount(key, baseUrl, fetchImpl) {
+    try {
+        const resp = await fetchImpl(`${baseUrl.replace(/\/$/, "")}/v1/account`, {
+            method: "GET",
+            headers: {
+                Authorization: `Bearer ${key}`,
+                "User-Agent": CLI_USER_AGENT,
+            },
+        });
+        if (resp.status !== 200)
+            return null;
+        return (await resp.json());
+    }
+    catch {
+        return null;
+    }
+}
+function formatAccountLine(info) {
+    const parts = [];
+    if (info.email)
+        parts.push(String(info.email));
+    if (info.plan)
+        parts.push(String(info.plan));
+    if (typeof info.credits === "number")
+        parts.push(`${info.credits} credits`);
+    if (typeof info.balance_usd === "number" && info.balance_usd > 0) {
+        parts.push(`$${info.balance_usd.toFixed(2)} balance`);
+    }
+    return parts.join(", ");
+}
+function printHelp(say) {
+    say([
+        `suprsonic ${CLI_VERSION} - connect this machine to Suprsonic (25 free credits, no card)`,
+        "",
+        "Usage:",
+        "  npx suprsonic login [--name <label>] [--force]   Sign in via browser link and save key",
+        "  npx suprsonic status                             Show active account, plan, and credits",
+        "  npx suprsonic logout                             Remove the saved key on this machine",
+        "  npx suprsonic --version                          Show version",
+        "",
+        `Saved key path: ${keyFilePath()}`,
+        "Docs: https://suprsonic.ai/cli",
+    ].join("\n"));
+}
+/** Run the `suprsonic` CLI (`login`, `status`, `logout`). Returns exit code. */
+export async function runCli(argv, options = {}) {
+    const say = options.say ?? ((m) => console.log(m));
+    const err = options.err ?? ((m) => console.error(m));
+    const baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/$/, "");
+    const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    const cmd = argv[0];
+    if (!cmd || cmd === "-h" || cmd === "--help" || cmd === "help") {
+        printHelp(say);
+        return 0;
+    }
+    if (cmd === "-v" || cmd === "--version" || cmd === "version") {
+        say(`suprsonic ${CLI_VERSION}`);
+        return 0;
+    }
+    if (cmd === "logout") {
+        const target = keyFilePath();
+        if (fs.existsSync(target)) {
+            fs.unlinkSync(target);
+            say(`Removed saved key at ${target}`);
+        }
+        else {
+            say("No saved Suprsonic key on this machine.");
+        }
+        return 0;
+    }
+    if (cmd === "status") {
+        const envKey = (process.env.SUPRSONIC_API_KEY || "").trim();
+        const diskKey = savedKey();
+        const activeKey = envKey || diskKey;
+        if (!activeKey) {
+            say("Not signed in. Run `npx suprsonic login` (25 free credits, no card).");
+            return 1;
+        }
+        const source = envKey ? "SUPRSONIC_API_KEY" : keyFilePath();
+        const info = await fetchAccount(activeKey, baseUrl, fetchImpl);
+        if (!info) {
+            err(`Key from ${source} was refused by Suprsonic. Run \`npx suprsonic login --force\` for a fresh key.`);
+            return 1;
+        }
+        say(`Signed in (${source}): ${formatAccountLine(info)}`);
+        if (typeof info.credits === "number" && info.credits < 25) {
+            say(`Add 500 non-expiring credits ($9 once): ${STARTER_PACK_URL}`);
+            say(`Or start a free 7-day Pro trial (300 credits): ${PRO_TRIAL_URL}`);
+        }
+        return 0;
+    }
+    if (cmd === "login") {
+        let name = "suprsonic-js";
+        let force = false;
+        for (let i = 1; i < argv.length; i++) {
+            const arg = argv[i];
+            if (arg === "--force" || arg === "-f") {
+                force = true;
+            }
+            else if (arg === "--name" && argv[i + 1]) {
+                name = argv[++i];
+            }
+            else if (arg.startsWith("--name=")) {
+                name = arg.slice("--name=".length) || name;
+            }
+        }
+        const existing = savedKey();
+        if (existing && !force) {
+            const info = await fetchAccount(existing, baseUrl, fetchImpl);
+            if (info) {
+                say(`Already signed in (${keyFilePath()}): ${formatAccountLine(info)}`);
+                say("Run `npx suprsonic login --force` to switch accounts.");
+                return 0;
+            }
+        }
+        try {
+            const key = await signIn(name, say, { baseUrl, fetchImpl, sleep: options.sleep });
+            const savedPath = saveKey(key);
+            const info = await fetchAccount(key, baseUrl, fetchImpl);
+            if (info) {
+                say(`\nSigned in: ${formatAccountLine(info)}`);
+            }
+            say(`Saved key to ${savedPath} (permissions 0600).`);
+            say("Suprsonic SDKs, MCP server, and agent tools on this machine will use it automatically.");
+            return 0;
+        }
+        catch (e) {
+            err(e instanceof Error ? e.message : String(e));
+            return 1;
+        }
+    }
+    err(`Unknown command: ${cmd}`);
+    printHelp(err);
+    return 2;
+}

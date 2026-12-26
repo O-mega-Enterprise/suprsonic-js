@@ -15,8 +15,14 @@
  */
 
 import { bindGeneratedMethods, type GeneratedMethods } from "./generated.js";
+import { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions } from "./login.js";
 
-export const SDK_VERSION = "0.3.12";
+export { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions };
+
+export const SDK_VERSION = "0.3.13";
+
+const STARTER_PACK_402_URL =
+  "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=typescript-sdk&utm_medium=402";
 
 export interface SuprsonicErrorPayload {
   type?: string;
@@ -29,6 +35,8 @@ export interface SuprsonicErrorPayload {
   retry_after_seconds?: number | null;
   error_category?: string;
   alternative_action?: string | null;
+  payment_url?: string | null;
+  offers?: unknown[] | null;
 }
 
 export interface SuprsonicAccountInfo {
@@ -60,21 +68,28 @@ export class SuprsonicError extends Error {
   public readonly isRetriable: boolean;
   public readonly retryAfterSeconds: number | null;
   public readonly alternativeAction: string | null;
+  public readonly paymentUrl: string | null;
 
   constructor(payload: SuprsonicErrorPayload, fallbackStatus = 500) {
+    const status = payload.status ?? fallbackStatus;
     const baseMsg = payload.detail || payload.title || "Suprsonic API request failed";
-    const fullMsg = payload.alternative_action && !baseMsg.includes(payload.alternative_action)
+    let fullMsg = payload.alternative_action && !baseMsg.includes(payload.alternative_action)
       ? `${baseMsg} ${payload.alternative_action}`
       : baseMsg;
+    const payUrl = payload.payment_url ?? (status === 402 ? STARTER_PACK_402_URL : null);
+    if (status === 402 && payUrl && !fullMsg.includes(payUrl) && !fullMsg.includes("suprsonic.ai")) {
+      fullMsg = `${fullMsg} Add 500 non-expiring credits ($9 once): ${payUrl}`;
+    }
     super(fullMsg);
     this.name = "SuprsonicError";
-    this.status = payload.status ?? fallbackStatus;
+    this.status = status;
     this.detail = baseMsg;
     this.code = payload.code;
     this.errorCategory = payload.error_category;
     this.isRetriable = Boolean(payload.is_retriable);
     this.retryAfterSeconds = payload.retry_after_seconds ?? null;
     this.alternativeAction = payload.alternative_action ?? null;
+    this.paymentUrl = payUrl;
   }
 }
 
@@ -116,10 +131,14 @@ export class Suprsonic {
   [key: string]: any;
 
   constructor(apiKey?: string, baseUrl = "https://suprsonic.ai") {
-    const resolved = (apiKey ?? (typeof process !== "undefined" ? process.env?.SUPRSONIC_API_KEY : undefined) ?? "").trim();
+    const resolved = (
+      apiKey ??
+      (typeof process !== "undefined" ? process.env?.SUPRSONIC_API_KEY : undefined) ??
+      savedKey()
+    ).trim();
     if (!resolved) {
       throw new Error(
-        "Suprsonic API key is required. Pass apiKey or set SUPRSONIC_API_KEY. Get a key with 25 free credits at https://suprsonic.ai/get-api-key",
+        "Suprsonic API key is required. Run `npx suprsonic login` in a terminal (opens a browser link and saves the key to ~/.config/suprsonic/key), pass apiKey, or set SUPRSONIC_API_KEY. 25 free credits, no card: https://suprsonic.ai/get-api-key?utm_source=typescript-sdk&utm_medium=error",
       );
     }
     this.apiKey = resolved;

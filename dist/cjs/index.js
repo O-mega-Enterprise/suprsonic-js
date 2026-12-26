@@ -15,9 +15,16 @@
  * are auto-generated from unified-apis.json. Use client.run() for any capability.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Suprsonic = exports.SUPRSONIC_DROP_IN_URLS = exports.SuprsonicError = exports.SDK_VERSION = void 0;
+exports.Suprsonic = exports.SUPRSONIC_DROP_IN_URLS = exports.SuprsonicError = exports.SDK_VERSION = exports.SignInError = exports.signIn = exports.savedKey = exports.saveKey = exports.keyFilePath = void 0;
 const generated_js_1 = require("./generated.js");
-exports.SDK_VERSION = "0.3.12";
+const login_js_1 = require("./login.js");
+Object.defineProperty(exports, "keyFilePath", { enumerable: true, get: function () { return login_js_1.keyFilePath; } });
+Object.defineProperty(exports, "saveKey", { enumerable: true, get: function () { return login_js_1.saveKey; } });
+Object.defineProperty(exports, "savedKey", { enumerable: true, get: function () { return login_js_1.savedKey; } });
+Object.defineProperty(exports, "signIn", { enumerable: true, get: function () { return login_js_1.signIn; } });
+Object.defineProperty(exports, "SignInError", { enumerable: true, get: function () { return login_js_1.SignInError; } });
+exports.SDK_VERSION = "0.3.13";
+const STARTER_PACK_402_URL = "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=typescript-sdk&utm_medium=402";
 class SuprsonicError extends Error {
     status;
     detail;
@@ -26,20 +33,27 @@ class SuprsonicError extends Error {
     isRetriable;
     retryAfterSeconds;
     alternativeAction;
+    paymentUrl;
     constructor(payload, fallbackStatus = 500) {
+        const status = payload.status ?? fallbackStatus;
         const baseMsg = payload.detail || payload.title || "Suprsonic API request failed";
-        const fullMsg = payload.alternative_action && !baseMsg.includes(payload.alternative_action)
+        let fullMsg = payload.alternative_action && !baseMsg.includes(payload.alternative_action)
             ? `${baseMsg} ${payload.alternative_action}`
             : baseMsg;
+        const payUrl = payload.payment_url ?? (status === 402 ? STARTER_PACK_402_URL : null);
+        if (status === 402 && payUrl && !fullMsg.includes(payUrl) && !fullMsg.includes("suprsonic.ai")) {
+            fullMsg = `${fullMsg} Add 500 non-expiring credits ($9 once): ${payUrl}`;
+        }
         super(fullMsg);
         this.name = "SuprsonicError";
-        this.status = payload.status ?? fallbackStatus;
+        this.status = status;
         this.detail = baseMsg;
         this.code = payload.code;
         this.errorCategory = payload.error_category;
         this.isRetriable = Boolean(payload.is_retriable);
         this.retryAfterSeconds = payload.retry_after_seconds ?? null;
         this.alternativeAction = payload.alternative_action ?? null;
+        this.paymentUrl = payUrl;
     }
 }
 exports.SuprsonicError = SuprsonicError;
@@ -66,9 +80,11 @@ class Suprsonic {
     companies;
     documents;
     constructor(apiKey, baseUrl = "https://suprsonic.ai") {
-        const resolved = (apiKey ?? (typeof process !== "undefined" ? process.env?.SUPRSONIC_API_KEY : undefined) ?? "").trim();
+        const resolved = (apiKey ??
+            (typeof process !== "undefined" ? process.env?.SUPRSONIC_API_KEY : undefined) ??
+            (0, login_js_1.savedKey)()).trim();
         if (!resolved) {
-            throw new Error("Suprsonic API key is required. Pass apiKey or set SUPRSONIC_API_KEY. Get a key with 25 free credits at https://suprsonic.ai/get-api-key");
+            throw new Error("Suprsonic API key is required. Run `npx suprsonic login` in a terminal (opens a browser link and saves the key to ~/.config/suprsonic/key), pass apiKey, or set SUPRSONIC_API_KEY. 25 free credits, no card: https://suprsonic.ai/get-api-key?utm_source=typescript-sdk&utm_medium=error");
         }
         this.apiKey = resolved;
         this.baseUrl = baseUrl.replace(/\/$/, "");

@@ -32,6 +32,7 @@ function bindGeneratedMethods(client) {
         videoInfo(url, opts = {}) { return client.run("video-info", { url, ...opts }); },
         videoDownload(opts = {}) { return client.run("video-download", opts); },
         videoWatch(url, opts = {}) { return client.run("video-watch", { url, ...opts }); },
+        adBreakdown(url, opts = {}) { return client.run("ad-breakdown", { url, ...opts }); },
         domains(opts = {}) { return client.run("domains", opts); },
     };
 }
