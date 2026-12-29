@@ -16,7 +16,7 @@
 import { bindGeneratedMethods } from "./generated.js";
 import { keyFilePath, saveKey, savedKey, signIn, SignInError } from "./login.js";
 export { keyFilePath, saveKey, savedKey, signIn, SignInError };
-export const SDK_VERSION = "0.3.15";
+export const SDK_VERSION = "0.3.16";
 const STARTER_PACK_402_URL = "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=typescript-sdk&utm_medium=402";
 export class SuprsonicError extends Error {
     status;
@@ -195,6 +195,10 @@ export class Suprsonic {
      *
      * With `webhook_url` the call returns at once, and the file's link, or why there is none, is sent to that https
      * address when the download ends. There is nothing to wait for, so `wait` is ignored.
+     *
+     * With `upload_url`, an address your storage signed for one PUT (S3, R2, Google Cloud Storage, Azure), the file goes
+     * straight there. `wait: true` then waits until it has arrived: `data.upload.state` is "delivered", or "gave_up" with
+     * the storage's `last_answer`. `upload_headers` are sent with that PUT.
      */
     async videoDownload(urlOrOpts, extraOpts = {}, requestOptions = {}) {
         const merged = typeof urlOrOpts === "string" ? { url: urlOrOpts, ...extraOpts } : { ...urlOrOpts };
@@ -205,7 +209,8 @@ export class Suprsonic {
         // The key replays the original request. A job check has a different body and needs a fresh answer.
         const { idempotencyKey: _startKey, ...checkOptions } = requestOptions;
         const deadline = Date.now() + maxWaitMs;
-        while (result.success && result.data && result.data.status === "processing") {
+        const onItsWay = (data) => data.status === "processing" || data.upload?.state === "waiting";
+        while (result.success && result.data && onItsWay(result.data)) {
             const jobId = typeof result.data.job_id === "string" ? result.data.job_id : null;
             if (!jobId || Date.now() >= deadline)
                 break;

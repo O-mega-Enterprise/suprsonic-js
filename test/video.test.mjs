@@ -105,6 +105,15 @@ test("a part of a video is asked for by its seconds, and a job check asks for th
   ]);
 });
 
+test("a download sent to the caller's own storage is waited for until it has arrived", async (t) => {
+  const there = (state) => ({ success: true, data: { ...done.data, upload: { state } } });
+  const { client, calls } = fixture(t, [pending, there("waiting"), there("delivered")]);
+  const put = "https://bucket.example.com/v.mp4?signature=1";
+  const result = await client.videoDownload(source, { upload_url: put, upload_headers: { "x-tag": "a" }, wait: true });
+  assert.equal(result.data.upload.state, "delivered");
+  assert.deepEqual(calls.map(({ params }) => params), [{ url: source, upload_url: put, upload_headers: { "x-tag": "a" } }, job, job]);
+});
+
 test("a download with a webhook_url is asked for once and never waited for", async (t) => {
   const { client, calls } = fixture(t, [pending]);
   const result = await client.videoDownload(source, { webhook_url: "https://api.example.com/hooks/video", wait: true });

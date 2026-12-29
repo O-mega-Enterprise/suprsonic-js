@@ -16,7 +16,7 @@
 import { type GeneratedMethods } from "./generated.js";
 import { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions } from "./login.js";
 export { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions };
-export declare const SDK_VERSION = "0.3.15";
+export declare const SDK_VERSION = "0.3.16";
 export interface SuprsonicErrorPayload {
     type?: string;
     title?: string;
@@ -115,6 +115,10 @@ export declare class Suprsonic {
      *
      * With `webhook_url` the call returns at once, and the file's link, or why there is none, is sent to that https
      * address when the download ends. There is nothing to wait for, so `wait` is ignored.
+     *
+     * With `upload_url`, an address your storage signed for one PUT (S3, R2, Google Cloud Storage, Azure), the file goes
+     * straight there. `wait: true` then waits until it has arrived: `data.upload.state` is "delivered", or "gave_up" with
+     * the storage's `last_answer`. `upload_headers` are sent with that PUT.
      */
     videoDownload(urlOrOpts: string | {
         url?: string;
@@ -124,6 +128,8 @@ export declare class Suprsonic {
         start_seconds?: number;
         end_seconds?: number;
         webhook_url?: string;
+        upload_url?: string;
+        upload_headers?: Record<string, string>;
         background?: boolean;
         wait?: boolean;
         pollIntervalMs?: number;
@@ -134,6 +140,8 @@ export declare class Suprsonic {
         start_seconds?: number;
         end_seconds?: number;
         webhook_url?: string;
+        upload_url?: string;
+        upload_headers?: Record<string, string>;
         background?: boolean;
         wait?: boolean;
         pollIntervalMs?: number;

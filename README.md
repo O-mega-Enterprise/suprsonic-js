@@ -79,6 +79,12 @@ const job = await client.videoDownload("https://www.youtube.com/watch?v=q0ocsiac
   webhook_url: "https://api.yourapp.com/hooks/video",
 });
 
+// Or straight into your own bucket: sign an address for one PUT with your storage's SDK, and send only that
+const saved = await client.videoDownload("https://www.youtube.com/watch?v=jNQXAC9IVRw", {
+  upload_url: presignedPutUrl,
+  wait: true,
+});
+
 // Scrape a webpage into clean Markdown ($1 static / $5 JS-rendered per 1,000)
 const page = await client.scrape("https://example.com", { mode: "standard" });
 console.log(page.data?.content);
