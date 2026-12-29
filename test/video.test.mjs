@@ -9,7 +9,7 @@ const job = { job_id: "vdl_long" };
 const pending = { success: true, data: { ...job, status: "processing", retry_after_seconds: 20 } };
 const done = { success: true, data: { ...job, status: "done", download_url: media } };
 
-function fixture(t, answers) {
+function fixture(t, answers, asked = "video-download") {
   const calls = [];
   const delays = [];
   const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
@@ -21,7 +21,7 @@ function fixture(t, answers) {
   t.mock.method(globalThis, "fetch", async (url, init) => {
     assert.equal(url, "https://suprsonic.ai/v1/agent");
     const { capability, params } = JSON.parse(init.body);
-    assert.equal(capability, "video-download");
+    assert.equal(capability, asked);
     assert.equal(init.headers["User-Agent"], "suprsonic-js/" + SDK_VERSION);
     calls.push({ params, key: init.headers["Idempotency-Key"] });
     const answer = answers.shift();
@@ -119,4 +119,21 @@ test("a download with a webhook_url is asked for once and never waited for", asy
   const result = await client.videoDownload(source, { webhook_url: "https://api.example.com/hooks/video", wait: true });
   assert.equal(result.data.status, "processing");
   assert.deepEqual(calls.map(({ params }) => params), [{ url: source, webhook_url: "https://api.example.com/hooks/video" }]);
+});
+
+test("a question about a long video is asked again, for the same source, until it is answered", async (t) => {
+  const watching = { success: true, data: { status: "processing", source_job_id: "vdl_long", retry_after_seconds: 20 } };
+  const answered = { success: true, data: { answer: "Long trunks [0:05].", moments: [{ time: "0:05", start_seconds: 5 }] } };
+  const { client, calls, delays } = fixture(t, [watching, watching, answered, watching], "video-watch");
+  const result = await client.videoWatch(source, { question: "What is cool?", wait: true }, { idempotencyKey: "first" });
+  assert.equal(result.data.answer, "Long trunks [0:05].");
+  assert.deepEqual(delays, [20000, 20000]);
+  assert.deepEqual(calls.map((call) => [call.params, call.key]), [
+    [{ url: source, question: "What is cool?" }, "first"],
+    [{ url: source, question: "What is cool?", source_job_id: "vdl_long" }, undefined],
+    [{ url: source, question: "What is cool?", source_job_id: "vdl_long" }, undefined],
+  ]);
+  const once = await client.videoWatch(source, { frames: 4 });
+  assert.equal(once.data.status, "processing");
+  assert.equal(calls.length, 4);
 });

@@ -16,7 +16,7 @@
 import { type GeneratedMethods } from "./generated.js";
 import { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions } from "./login.js";
 export { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions };
-export declare const SDK_VERSION = "0.3.16";
+export declare const SDK_VERSION = "0.3.17";
 export interface SuprsonicErrorPayload {
     type?: string;
     title?: string;
@@ -83,7 +83,7 @@ export declare const SUPRSONIC_DROP_IN_URLS: {
 interface CapabilityNamespace {
     find(params: Record<string, unknown>): Promise<SuprsonicResult>;
 }
-export interface Suprsonic extends Omit<GeneratedMethods, "emails" | "profiles" | "companies" | "documents" | "videoDownload"> {
+export interface Suprsonic extends Omit<GeneratedMethods, "emails" | "profiles" | "companies" | "documents" | "videoDownload" | "videoWatch"> {
 }
 export declare class Suprsonic {
     private apiKey;
@@ -146,6 +146,22 @@ export declare class Suprsonic {
         wait?: boolean;
         pollIntervalMs?: number;
         maxWaitMs?: number;
+    }, requestOptions?: SuprsonicRequestOptions): Promise<SuprsonicResult>;
+    /**
+     * Watch a public video, or a file of your own, from its link (POST /v1/video/watch): pictures with their times and a
+     * transcript. A `question` about it is answered in `data.answer`, with the times it rests on in `data.moments`.
+     * A long video answers `status: "processing"` first, at 0 credits: `wait: true` asks again until it is watched or
+     * `maxWaitMs` have gone, 5 minutes unless you say otherwise.
+     */
+    videoWatch(url: string, opts?: {
+        question?: string;
+        start_seconds?: number;
+        end_seconds?: number;
+        frames?: number;
+        language?: string;
+        wait?: boolean;
+        maxWaitMs?: number;
+        [parameter: string]: unknown;
     }, requestOptions?: SuprsonicRequestOptions): Promise<SuprsonicResult>;
     /** Search Google Maps places (20 places/page with address, phone, website, rating, place_id). */
     googleMaps(query: string, opts?: {

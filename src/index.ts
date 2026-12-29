@@ -19,7 +19,7 @@ import { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions
 
 export { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions };
 
-export const SDK_VERSION = "0.3.16";
+export const SDK_VERSION = "0.3.17";
 
 const STARTER_PACK_402_URL =
   "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=typescript-sdk&utm_medium=402";
@@ -114,9 +114,9 @@ interface CapabilityNamespace {
 }
 
 // Declaration merging: adds generated method types (search, scrape, etc.) for autocomplete,
-// excluding the four that are redefined as CapabilityNamespace objects below and videoDownload
+// excluding the four that are redefined as CapabilityNamespace objects below, and videoDownload and videoWatch
 // (overridden below with optional wait/polling support).
-export interface Suprsonic extends Omit<GeneratedMethods, "emails" | "profiles" | "companies" | "documents" | "videoDownload"> {}
+export interface Suprsonic extends Omit<GeneratedMethods, "emails" | "profiles" | "companies" | "documents" | "videoDownload" | "videoWatch"> {}
 
 export class Suprsonic {
   private apiKey: string;
@@ -323,6 +323,43 @@ export class Suprsonic {
       if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
       const check = merged.background ? { job_id: jobId, background: true } : { job_id: jobId };
       result = await this.run("video-download", check, checkOptions);
+    }
+    return result;
+  }
+
+  /**
+   * Watch a public video, or a file of your own, from its link (POST /v1/video/watch): pictures with their times and a
+   * transcript. A `question` about it is answered in `data.answer`, with the times it rests on in `data.moments`.
+   * A long video answers `status: "processing"` first, at 0 credits: `wait: true` asks again until it is watched or
+   * `maxWaitMs` have gone, 5 minutes unless you say otherwise.
+   */
+  async videoWatch(
+    url: string,
+    opts: {
+      question?: string;
+      start_seconds?: number;
+      end_seconds?: number;
+      frames?: number;
+      language?: string;
+      wait?: boolean;
+      maxWaitMs?: number;
+      [parameter: string]: unknown;
+    } = {},
+    requestOptions: SuprsonicRequestOptions = {},
+  ): Promise<SuprsonicResult> {
+    const { wait = false, maxWaitMs = 300_000, ...rest } = opts;
+    const params: Record<string, unknown> = { url, ...rest };
+    let result = await this.run("video-watch", params, requestOptions);
+    // The key replays the original request. Asking again needs a fresh answer.
+    const { idempotencyKey: _startKey, ...againOptions } = requestOptions;
+    const deadline = Date.now() + maxWaitMs;
+    while (wait && result.success && result.data?.status === "processing" && Date.now() < deadline) {
+      if (typeof result.data.source_job_id === "string") params.source_job_id = result.data.source_job_id;
+      const after = result.data.retry_after_seconds;
+      const interval = typeof after === "number" && after > 0 ? after * 1000 : 3000;
+      const delay = Math.max(0, Math.min(interval, deadline - Date.now()));
+      if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+      result = await this.run("video-watch", params, againOptions);
     }
     return result;
   }

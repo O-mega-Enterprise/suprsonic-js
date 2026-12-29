@@ -51,6 +51,13 @@ const videos = await client.videoInfo("https://www.tiktok.com/@nasa", { max_vide
 // Watch a video from its link (time-stamped frames + transcript)
 const watched = await client.videoWatch("https://www.youtube.com/watch?v=jNQXAC9IVRw", { end_seconds: 60 });
 
+// Or ask it something: the answer comes in words, with the times it rests on
+const asked = await client.videoWatch("https://www.youtube.com/watch?v=jNQXAC9IVRw", {
+  question: "What does he say about the elephants?",
+  wait: true,
+});
+console.log(asked.data?.answer, asked.data?.moments);
+
 // Download a public video or extract MP3 audio (with automatic long-video polling)
 const dl = await client.videoDownload("https://www.youtube.com/watch?v=jNQXAC9IVRw", {
   quality: "720",
