@@ -46,6 +46,22 @@ test("the start key protects retries of the start, every job check reads its cur
   ]);
 });
 
+test("background requests can exit between calls or poll without holding an HTTP connection", async (t) => {
+  const { client, calls, delays } = fixture(t, [pending, done, pending, done]);
+  const start = { url: source, background: true, format: "m4a" };
+  const check = { ...job, background: true };
+  const first = await client.videoDownload(start);
+  assert.equal(first.data.job_id, job.job_id);
+  assert.equal(calls.length, 1);
+  assert.equal((await client.videoDownload(check)).data.download_url, media);
+  assert.deepEqual(delays, []);
+  const ready = await client.videoDownload(source, { format: "m4a", background: true, wait: true }, { idempotencyKey: "start" });
+  assert.equal(ready.data.download_url, media);
+  assert.deepEqual(calls.map(c => c.params), [start, check, start, check]);
+  assert.deepEqual(calls.map(c => c.key), [undefined, undefined, "start", undefined]);
+  assert.deepEqual(delays, [20000]);
+});
+
 test("a resumed job keeps the caller's poll interval and error policy", async (t) => {
   const { client, delays, calls } = fixture(t, [pending, { success: false, error: { status: 402, detail: "Out of credits" } }]);
   await assert.rejects(client.videoDownload({ ...job, wait: true, pollIntervalMs: 125 }, {}, {

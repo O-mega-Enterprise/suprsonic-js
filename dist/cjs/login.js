@@ -21,7 +21,7 @@ const node_os_1 = __importDefault(require("node:os"));
 const node_path_1 = __importDefault(require("node:path"));
 exports.DEFAULT_BASE_URL = "https://suprsonic.ai";
 exports.DEVICE_GRANT_TYPE = "urn:ietf:params:oauth:grant-type:device_code";
-const CLI_VERSION = "0.3.13";
+const CLI_VERSION = "0.3.14";
 const CLI_USER_AGENT = `suprsonic-js/${CLI_VERSION}`;
 const STARTER_PACK_URL = "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=npm&utm_medium=cli&utm_campaign=low_credits";
 const PRO_TRIAL_URL = "https://suprsonic.ai/app/subscription?plan=pro&utm_source=npm&utm_medium=cli&utm_campaign=low_credits";

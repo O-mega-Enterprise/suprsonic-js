@@ -100,6 +100,23 @@ console.log(company.data);
 const screenshot = await client.run("screenshot", { url: "https://example.com" });
 ```
 
+## Downloads in short requests
+
+A queue worker can start or check a whole file in one request, without a public callback.
+
+```ts
+function downloadStep(url: string, jobId?: string) {
+  return jobId
+    ? client.videoDownload({ job_id: jobId, background: true })
+    : client.videoDownload(url, { format: "m4a", background: true });
+}
+
+const result = await downloadStep("https://www.youtube.com/watch?v=jNQXAC9IVRw");
+console.log(result.success ? result.data : result.error);
+```
+
+When the result says `processing`, save the `job_id` and schedule the next call after `retry_after_seconds`. Each check uses the same account and `background` setting. Leave `wait` off so the worker can exit. On `done`, save the file from `download_url` within 24 hours of completion. The first handoff costs 3 credits for MP4 or 2 for M4A or MP3. Pending checks and repeat collections of the same job are free. For clips, use `webhook_url` or the regular download.
+
 ## Non-Expiring Packs & Keyless x402 / Stripe MPP
 
 Start with 25 free credits at [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key) (or try YouTube and TikTok captions with no account at [suprsonic.ai/youtube-transcript](https://suprsonic.ai/youtube-transcript?utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk) and [suprsonic.ai/tiktok-transcript](https://suprsonic.ai/tiktok-transcript?utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk)), then fund a one-time non-expiring credit pack starting at [$9 Starter Pack (500 credits)](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk) or a [$25 prepaid volume balance](https://suprsonic.ai/get-api-key?buy_pack=balance_25&utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk) ($2 / 1,000 video details and captions, 0 when a video has none). Autonomous agents can also call 26 endpoints ($0.01 to $0.09/call, including `/api/pay/video-download`, `/api/pay/subtitle`, and `/api/pay/stt`) with zero API key via [suprsonic.ai/pay-per-call](https://suprsonic.ai/pay-per-call) (`https://suprsonic.ai/openapi.json`).

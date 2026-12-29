@@ -16,7 +16,7 @@
 import { type GeneratedMethods } from "./generated.js";
 import { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions } from "./login.js";
 export { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions };
-export declare const SDK_VERSION = "0.3.13";
+export declare const SDK_VERSION = "0.3.14";
 export interface SuprsonicErrorPayload {
     type?: string;
     title?: string;
@@ -104,7 +104,8 @@ export declare class Suprsonic {
     run(capability: string, params?: Record<string, unknown>, options?: SuprsonicRequestOptions): Promise<SuprsonicResult>;
     /**
      * Download a public video or extract MP3/M4A audio (POST /v1/video/download).
-     * Pass either a URL string + options or an options object. Set `wait: true` to poll
+     * For whole files, `background: true` returns the current status without waiting for the download.
+     * Include it again with `job_id` for another short request. Set `wait: true` to poll
      * `job_id` automatically (at 0 credits while processing) when long videos return `status: "processing"`.
      * It stops after `maxWaitMs`, 2 minutes unless you say otherwise. A video of hours can take 15: give it more, or ask
      * again later with the `job_id` it returned.
@@ -123,6 +124,7 @@ export declare class Suprsonic {
         start_seconds?: number;
         end_seconds?: number;
         webhook_url?: string;
+        background?: boolean;
         wait?: boolean;
         pollIntervalMs?: number;
         maxWaitMs?: number;
@@ -132,6 +134,7 @@ export declare class Suprsonic {
         start_seconds?: number;
         end_seconds?: number;
         webhook_url?: string;
+        background?: boolean;
         wait?: boolean;
         pollIntervalMs?: number;
         maxWaitMs?: number;

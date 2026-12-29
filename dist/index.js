@@ -16,7 +16,7 @@
 import { bindGeneratedMethods } from "./generated.js";
 import { keyFilePath, saveKey, savedKey, signIn, SignInError } from "./login.js";
 export { keyFilePath, saveKey, savedKey, signIn, SignInError };
-export const SDK_VERSION = "0.3.13";
+export const SDK_VERSION = "0.3.14";
 const STARTER_PACK_402_URL = "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=typescript-sdk&utm_medium=402";
 export class SuprsonicError extends Error {
     status;
@@ -184,7 +184,8 @@ export class Suprsonic {
     }
     /**
      * Download a public video or extract MP3/M4A audio (POST /v1/video/download).
-     * Pass either a URL string + options or an options object. Set `wait: true` to poll
+     * For whole files, `background: true` returns the current status without waiting for the download.
+     * Include it again with `job_id` for another short request. Set `wait: true` to poll
      * `job_id` automatically (at 0 credits while processing) when long videos return `status: "processing"`.
      * It stops after `maxWaitMs`, 2 minutes unless you say otherwise. A video of hours can take 15: give it more, or ask
      * again later with the `job_id` it returned.
@@ -213,7 +214,8 @@ export class Suprsonic {
             const delay = Math.max(0, Math.min(interval, deadline - Date.now()));
             if (delay > 0)
                 await new Promise((resolve) => setTimeout(resolve, delay));
-            result = await this.run("video-download", { job_id: jobId }, checkOptions);
+            const check = merged.background ? { job_id: jobId, background: true } : { job_id: jobId };
+            result = await this.run("video-download", check, checkOptions);
         }
         return result;
     }
