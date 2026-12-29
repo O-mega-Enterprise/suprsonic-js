@@ -23,7 +23,7 @@ Object.defineProperty(exports, "saveKey", { enumerable: true, get: function () {
 Object.defineProperty(exports, "savedKey", { enumerable: true, get: function () { return login_js_1.savedKey; } });
 Object.defineProperty(exports, "signIn", { enumerable: true, get: function () { return login_js_1.signIn; } });
 Object.defineProperty(exports, "SignInError", { enumerable: true, get: function () { return login_js_1.SignInError; } });
-exports.SDK_VERSION = "0.3.14";
+exports.SDK_VERSION = "0.3.15";
 const STARTER_PACK_402_URL = "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=typescript-sdk&utm_medium=402";
 class SuprsonicError extends Error {
     status;
@@ -42,7 +42,7 @@ class SuprsonicError extends Error {
             : baseMsg;
         const payUrl = payload.payment_url ?? (status === 402 ? STARTER_PACK_402_URL : null);
         if (status === 402 && payUrl && !fullMsg.includes(payUrl) && !fullMsg.includes("suprsonic.ai")) {
-            fullMsg = `${fullMsg} Add 500 non-expiring credits ($9 once): ${payUrl}`;
+            fullMsg = `${fullMsg} Add 500 prepaid credits ($9 once): ${payUrl}`;
         }
         super(fullMsg);
         this.name = "SuprsonicError";

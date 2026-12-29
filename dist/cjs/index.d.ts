@@ -16,7 +16,7 @@
 import { type GeneratedMethods } from "./generated.js";
 import { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions } from "./login.js";
 export { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions };
-export declare const SDK_VERSION = "0.3.14";
+export declare const SDK_VERSION = "0.3.15";
 export interface SuprsonicErrorPayload {
     type?: string;
     title?: string;

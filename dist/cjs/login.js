@@ -21,7 +21,7 @@ const node_os_1 = __importDefault(require("node:os"));
 const node_path_1 = __importDefault(require("node:path"));
 exports.DEFAULT_BASE_URL = "https://suprsonic.ai";
 exports.DEVICE_GRANT_TYPE = "urn:ietf:params:oauth:grant-type:device_code";
-const CLI_VERSION = "0.3.14";
+const CLI_VERSION = "0.3.15";
 const CLI_USER_AGENT = `suprsonic-js/${CLI_VERSION}`;
 const STARTER_PACK_URL = "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=npm&utm_medium=cli&utm_campaign=low_credits";
 const PRO_TRIAL_URL = "https://suprsonic.ai/app/subscription?plan=pro&utm_source=npm&utm_medium=cli&utm_campaign=low_credits";
@@ -218,7 +218,7 @@ async function runCli(argv, options = {}) {
         }
         say(`Signed in (${source}): ${formatAccountLine(info)}`);
         if (typeof info.credits === "number" && info.credits < 25) {
-            say(`Add 500 non-expiring credits ($9 once): ${STARTER_PACK_URL}`);
+            say(`Add 500 prepaid credits ($9 once): ${STARTER_PACK_URL}`);
             say(`Or start a free 7-day Pro trial (300 credits): ${PRO_TRIAL_URL}`);
         }
         return 0;

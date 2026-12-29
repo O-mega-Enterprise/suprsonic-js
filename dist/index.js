@@ -16,7 +16,7 @@
 import { bindGeneratedMethods } from "./generated.js";
 import { keyFilePath, saveKey, savedKey, signIn, SignInError } from "./login.js";
 export { keyFilePath, saveKey, savedKey, signIn, SignInError };
-export const SDK_VERSION = "0.3.14";
+export const SDK_VERSION = "0.3.15";
 const STARTER_PACK_402_URL = "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=typescript-sdk&utm_medium=402";
 export class SuprsonicError extends Error {
     status;
@@ -35,7 +35,7 @@ export class SuprsonicError extends Error {
             : baseMsg;
         const payUrl = payload.payment_url ?? (status === 402 ? STARTER_PACK_402_URL : null);
         if (status === 402 && payUrl && !fullMsg.includes(payUrl) && !fullMsg.includes("suprsonic.ai")) {
-            fullMsg = `${fullMsg} Add 500 non-expiring credits ($9 once): ${payUrl}`;
+            fullMsg = `${fullMsg} Add 500 prepaid credits ($9 once): ${payUrl}`;
         }
         super(fullMsg);
         this.name = "SuprsonicError";

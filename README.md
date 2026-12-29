@@ -117,9 +117,9 @@ console.log(result.success ? result.data : result.error);
 
 When the result says `processing`, save the `job_id` and schedule the next call after `retry_after_seconds`. Each check uses the same account and `background` setting. Leave `wait` off so the worker can exit. On `done`, save the file from `download_url` within 24 hours of completion. The first handoff costs 3 credits for MP4 or 2 for M4A or MP3. Pending checks and repeat collections of the same job are free. For clips, use `webhook_url` or the regular download.
 
-## Non-Expiring Packs & Keyless x402 / Stripe MPP
+## Prepaid Packs & Keyless x402 / Stripe MPP
 
-Start with 25 free credits at [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key) (or try YouTube and TikTok captions with no account at [suprsonic.ai/youtube-transcript](https://suprsonic.ai/youtube-transcript?utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk) and [suprsonic.ai/tiktok-transcript](https://suprsonic.ai/tiktok-transcript?utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk)), then fund a one-time non-expiring credit pack starting at [$9 Starter Pack (500 credits)](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk) or a [$25 prepaid volume balance](https://suprsonic.ai/get-api-key?buy_pack=balance_25&utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk) ($2 / 1,000 video details and captions, 0 when a video has none). Autonomous agents can also call 26 endpoints ($0.01 to $0.09/call, including `/api/pay/video-download`, `/api/pay/subtitle`, and `/api/pay/stt`) with zero API key via [suprsonic.ai/pay-per-call](https://suprsonic.ai/pay-per-call) (`https://suprsonic.ai/openapi.json`).
+Start with 25 free credits at [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key) (or try YouTube and TikTok captions with no account at [suprsonic.ai/youtube-transcript](https://suprsonic.ai/youtube-transcript?utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk) and [suprsonic.ai/tiktok-transcript](https://suprsonic.ai/tiktok-transcript?utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk)), then buy a one-time credit pack, valid for 12 months, starting at [$9 Starter Pack (500 credits)](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk) or a [$25 prepaid volume balance](https://suprsonic.ai/get-api-key?buy_pack=balance_25&utm_source=npm&utm_medium=readme&utm_campaign=ts_sdk) ($2 / 1,000 video details and captions, 0 when a video has none). Autonomous agents can also call 26 endpoints ($0.01 to $0.09/call, including `/api/pay/video-download`, `/api/pay/subtitle`, and `/api/pay/stt`) with zero API key via [suprsonic.ai/pay-per-call](https://suprsonic.ai/pay-per-call) (`https://suprsonic.ai/openapi.json`).
 
 ## Response Format
 
@@ -236,7 +236,7 @@ every capability, or `suprsonicTools({}, ["search", "scrape"])` only the ones na
 and a key out of credits answers with a link to add them.
 
 Get a key with 25 free credits at [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key?utm_source=npm&utm_medium=readme&utm_campaign=ai_sdk).
-Credits are bought once, with no subscription, and never expire: [$99 for 9,000](https://suprsonic.ai/get-api-key?buy_pack=pro_99&utm_source=npm&utm_medium=readme&utm_campaign=ai_sdk),
+Credits are bought once, with no subscription, and are valid for 12 months: [$99 for 9,000](https://suprsonic.ai/get-api-key?buy_pack=pro_99&utm_source=npm&utm_medium=readme&utm_campaign=ai_sdk),
 [$250 for 23,000](https://suprsonic.ai/get-api-key?buy_pack=volume_250&utm_source=npm&utm_medium=readme&utm_campaign=ai_sdk),
 a [$500 prepaid balance](https://suprsonic.ai/get-api-key?buy_pack=balance_500&utm_source=npm&utm_medium=readme&utm_campaign=ai_sdk) priced per 1,000 calls,
 or [$9 for 500](https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=npm&utm_medium=readme&utm_campaign=ai_sdk) to start.
@@ -255,7 +255,7 @@ Client code written for SerpAPI, Firecrawl, Hunter.io, ZeroBounce's /v2/validate
 - **People Data Labs** (`https://suprsonic.ai/v1/pdl`): `GET /v5/company/enrich` at `$10` per 1,000
 - **BuiltWith** (`https://suprsonic.ai/v1/builtwith`): `GET /v21/api.json` at `$2` per 1,000
 
-Prepaid dollar balances start at `$25` with no subscription and never expire ([suprsonic.ai/switch](https://suprsonic.ai/switch)).
+Prepaid dollar balances start at `$25` with no subscription and are valid for 12 months ([suprsonic.ai/switch](https://suprsonic.ai/switch)).
 
 ## All Capabilities
 
