@@ -1,6 +1,6 @@
 {
   "name": "suprsonic",
-  "version": "0.3.17",
+  "version": "0.3.18",
   "description": "Suprsonic TypeScript SDK and CLI (`npx suprsonic login`). One API key for Video Download, Google Search & Maps, web scraping, screenshots, research, email verification & finding, company enrichment, SRT subtitles, images and transcription, plus 9 drop-in APIs and keyless x402/MPP endpoints.",
   "license": "MIT",
   "type": "module",
@@ -21,6 +21,17 @@
         "default": "./dist/cjs/index.js"
       },
       "default": "./dist/index.js"
+    },
+    "./dropin": {
+      "import": {
+        "types": "./dist/dropin.d.ts",
+        "default": "./dist/dropin.js"
+      },
+      "require": {
+        "types": "./dist/cjs/dropin.d.ts",
+        "default": "./dist/cjs/dropin.js"
+      },
+      "default": "./dist/dropin.js"
     },
     "./package.json": "./package.json"
   },

@@ -16,6 +16,25 @@ npx suprsonic login
 
 Opens a one-click browser approval link, grants 25 free credits (no card), and saves your key to `~/.config/suprsonic/key` (mode `0600`). `new Suprsonic()`, `suprsonic-ai-sdk`, `suprsonic-mcp`, and `uvx suprsonic login` all share that saved key automatically. Check balance anytime with `npx suprsonic status`, or pass `SUPRSONIC_API_KEY` from [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key?utm_source=npm&utm_medium=readme&utm_campaign=typescript_sdk).
 
+## 1-Line Drop-In Clients (SerpAPI, Tavily, Firecrawl)
+
+Keep your existing parser and response shape while consolidating onto one Suprsonic key (0 credits on failed calls, live 1-click Stripe top-up link on HTTP 402):
+
+```typescript
+import { GoogleSearch, TavilyClient, FirecrawlApp } from "suprsonic";
+
+// Drop-in SerpAPI replacement ($3/1k from a prepaid balance)
+const serp = await new GoogleSearch({ q: "best search api 2027" }).getJson();
+
+// Drop-in Tavily replacement
+const tavily = new TavilyClient();
+const answers = await tavily.search("ai agent frameworks", { max_results: 5 });
+
+// Drop-in Firecrawl replacement ($1-$5/1k Markdown scraping)
+const firecrawl = new FirecrawlApp();
+const page = await firecrawl.scrapeUrl("https://example.com", { formats: ["markdown"] });
+```
+
 ## Usage
 
 Works with `import` and with `require` (`const { Suprsonic } = require("suprsonic");`), in JavaScript and TypeScript.

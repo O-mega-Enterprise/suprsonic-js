@@ -15,7 +15,7 @@
  * are auto-generated from unified-apis.json. Use client.run() for any capability.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Suprsonic = exports.SUPRSONIC_DROP_IN_URLS = exports.SuprsonicError = exports.SDK_VERSION = exports.SignInError = exports.signIn = exports.savedKey = exports.saveKey = exports.keyFilePath = void 0;
+exports.Suprsonic = exports.SUPRSONIC_DROP_IN_URLS = exports.SuprsonicError = exports.SDK_VERSION = exports.FirecrawlApp = exports.TavilyClient = exports.GoogleSearch = exports.SignInError = exports.signIn = exports.savedKey = exports.saveKey = exports.keyFilePath = void 0;
 const generated_js_1 = require("./generated.js");
 const login_js_1 = require("./login.js");
 Object.defineProperty(exports, "keyFilePath", { enumerable: true, get: function () { return login_js_1.keyFilePath; } });
@@ -23,7 +23,11 @@ Object.defineProperty(exports, "saveKey", { enumerable: true, get: function () {
 Object.defineProperty(exports, "savedKey", { enumerable: true, get: function () { return login_js_1.savedKey; } });
 Object.defineProperty(exports, "signIn", { enumerable: true, get: function () { return login_js_1.signIn; } });
 Object.defineProperty(exports, "SignInError", { enumerable: true, get: function () { return login_js_1.SignInError; } });
-exports.SDK_VERSION = "0.3.17";
+const dropin_js_1 = require("./dropin.js");
+Object.defineProperty(exports, "FirecrawlApp", { enumerable: true, get: function () { return dropin_js_1.FirecrawlApp; } });
+Object.defineProperty(exports, "GoogleSearch", { enumerable: true, get: function () { return dropin_js_1.GoogleSearch; } });
+Object.defineProperty(exports, "TavilyClient", { enumerable: true, get: function () { return dropin_js_1.TavilyClient; } });
+exports.SDK_VERSION = "0.3.18";
 const STARTER_PACK_402_URL = "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=typescript-sdk&utm_medium=402";
 class SuprsonicError extends Error {
     status;

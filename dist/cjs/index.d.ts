@@ -15,8 +15,9 @@
  */
 import { type GeneratedMethods } from "./generated.js";
 import { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions } from "./login.js";
-export { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions };
-export declare const SDK_VERSION = "0.3.17";
+import { FirecrawlApp, GoogleSearch, TavilyClient, type DropInClientOptions, type FirecrawlScrapeParams, type SerpApiParams, type TavilySearchOptions } from "./dropin.js";
+export { keyFilePath, saveKey, savedKey, signIn, SignInError, GoogleSearch, TavilyClient, FirecrawlApp, type SignInOptions, type DropInClientOptions, type SerpApiParams, type TavilySearchOptions, type FirecrawlScrapeParams, };
+export declare const SDK_VERSION = "0.3.18";
 export interface SuprsonicErrorPayload {
     type?: string;
     title?: string;

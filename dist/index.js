@@ -15,8 +15,9 @@
  */
 import { bindGeneratedMethods } from "./generated.js";
 import { keyFilePath, saveKey, savedKey, signIn, SignInError } from "./login.js";
-export { keyFilePath, saveKey, savedKey, signIn, SignInError };
-export const SDK_VERSION = "0.3.17";
+import { FirecrawlApp, GoogleSearch, TavilyClient, } from "./dropin.js";
+export { keyFilePath, saveKey, savedKey, signIn, SignInError, GoogleSearch, TavilyClient, FirecrawlApp, };
+export const SDK_VERSION = "0.3.18";
 const STARTER_PACK_402_URL = "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=typescript-sdk&utm_medium=402";
 export class SuprsonicError extends Error {
     status;
