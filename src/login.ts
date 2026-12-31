@@ -196,6 +196,30 @@ async function fetchUsage(
   }
 }
 
+async function resendConfirmation(
+  key: string,
+  baseUrl: string,
+  fetchImpl: typeof globalThis.fetch,
+): Promise<Record<string, any> | null> {
+  try {
+    const resp = await fetchImpl(`${baseUrl.replace(/\/$/, "")}/v1/account/resend-confirmation`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "User-Agent": CLI_USER_AGENT,
+      },
+    });
+    if (resp.status !== 200) return null;
+    const body = (await resp.json()) as Record<string, any>;
+    if (body && typeof body.data === "object" && body.data !== null && !Array.isArray(body.data)) {
+      return body.data as Record<string, any>;
+    }
+    return body;
+  } catch {
+    return null;
+  }
+}
+
 function formatAccountLine(info: Record<string, any>): string {
   const parts: string[] = [];
   if (info.email) parts.push(String(info.email));
@@ -213,6 +237,7 @@ function printAccountDetails(info: Record<string, any>, say: (msg: string) => vo
     if (wc.status === "confirm_email") {
       const target = wc.email ? ` (${wc.email})` : "";
       say(`Action needed: confirm your email${target} to unlock ${wc.credits ?? 25} free credits: ${wc.action_url || "https://suprsonic.ai/app/api"}`);
+      say("Need a fresh email? Run `npx suprsonic resend`.");
     } else if (wc.status === "held") {
       say(`Email confirmed. Your ${wc.credits ?? 25} free credits unlock tomorrow (UTC) when today's daily limit resets.`);
     }
@@ -260,6 +285,7 @@ function printHelp(say: (msg: string) => void): void {
       "  npx suprsonic login [--name <label>] [--force]   Sign in via browser link and save key",
       "  npx suprsonic status                             Show active account, plan, billing proof, and credits",
       "  npx suprsonic usage [--days 30]                  Audit delivered calls vs charges (0 credits)",
+      "  npx suprsonic resend                             Resend the email confirmation link for 25 free credits",
       "  npx suprsonic logout                             Remove the saved key on this machine",
       "  npx suprsonic --version                          Show version",
       "",
@@ -353,16 +379,50 @@ export async function runCli(argv: string[], options: CliOptions = {}): Promise<
     const totalCalls = Number(summary.calls_total ?? summary.total_calls ?? 0);
     const failedCalls = Number(summary.calls_failed ?? summary.failed_calls ?? 0);
     const succeededCalls = Number(summary.calls_succeeded ?? Math.max(totalCalls - failedCalls, 0));
-    const creditsCharged = Number(summary.credits_charged ?? summary.net_credits_charged ?? 0);
+    const creditsCharged = Number(
+      summary.api_calls_credits ?? summary.credits_charged ?? summary.net_credits_charged ?? 0,
+    );
+    const usdCharged = Number(summary.api_calls_usd ?? 0);
     const failedCharged = Number(summary.failed_credits_charged ?? 0);
+    const usdSpentPart = usdCharged > 0 ? `, $${usdCharged.toFixed(4)} USD` : "";
     say(`Usage ledger (last ${days}d, 0 credits to check):`);
-    say(`  Succeeded: ${succeededCalls} calls (${creditsCharged} credits charged)`);
+    say(`  Succeeded: ${succeededCalls} calls (${creditsCharged} credits charged${usdSpentPart})`);
     say(`  Failed:    ${failedCalls} calls (${failedCharged} credits charged, billed only on success)`);
     if (typeof bal.credits === "number") {
       const usdPart = typeof bal.balance_usd === "number" && bal.balance_usd > 0 ? `, $${bal.balance_usd.toFixed(2)} USD balance` : "";
       say(`  Balance:   ${bal.credits} credits${usdPart}`);
     }
     return 0;
+  }
+
+  if (cmd === "resend") {
+    const envKey = (process.env.SUPRSONIC_API_KEY || "").trim();
+    const diskKey = savedKey();
+    const activeKey = envKey || diskKey;
+    if (!activeKey) {
+      say("Not signed in. Run `npx suprsonic login` (25 free credits, no card).");
+      return 1;
+    }
+    const res = await resendConfirmation(activeKey, baseUrl, fetchImpl);
+    if (!res) {
+      err("Could not resend the confirmation email right now. Try `npx suprsonic status` or open https://suprsonic.ai/app/api.");
+      return 1;
+    }
+    const target = res.email ? ` (${res.email})` : "";
+    if (res.result === "sent") {
+      say(`Confirmation link sent to your email${target}. Open it to unlock ${res.credits ?? 25} free credits.`);
+      return 0;
+    }
+    if (res.result === "too_soon") {
+      say(`A confirmation link was sent a few minutes ago${target}. Check your inbox and spam folder.`);
+      return 0;
+    }
+    if (res.result === "not_needed") {
+      say("No email confirmation is pending on this account. Run `npx suprsonic status` to check your balance.");
+      return 0;
+    }
+    err("The confirmation link could not be sent right now. Try again in a minute or open https://suprsonic.ai/app/api.");
+    return 1;
   }
 
   if (cmd === "login") {

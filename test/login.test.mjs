@@ -276,3 +276,47 @@ test("SuprsonicError attaches starter pack paymentUrl on HTTP 402", () => {
   assert.match(String(err.paymentUrl), /buy_pack=starter_500/);
   assert.match(err.message, /buy_pack=starter_500/);
 });
+
+test(
+  "usage reads live api_calls_credits field and resend triggers POST /v1/account/resend-confirmation",
+  withTempConfig(async () => {
+    saveKey("omk_live_shape");
+    const out = [];
+    const seen = [];
+    const fakeFetch = async (url, init) => {
+      seen.push({ url: String(url), method: init?.method || "GET" });
+      if (String(url).includes("/v1/usage")) {
+        return Response.json({
+          success: true,
+          data: {
+            summary: {
+              calls_total: 1761,
+              calls_failed: 77,
+              api_calls_credits: 1047,
+              api_calls_usd: 0,
+              failed_credits_charged: 0,
+            },
+            balance: { credits: 5, balance_usd: 0 },
+          },
+        });
+      }
+      if (String(url).endsWith("/v1/account/resend-confirmation")) {
+        return Response.json({
+          success: true,
+          data: { result: "sent", email: "dev@example.com", credits: 25 },
+        });
+      }
+      return new Response("not found", { status: 404 });
+    };
+    assert.equal(await runCli(["usage", "--days", "7"], { say: (m) => out.push(m), err: () => {}, fetchImpl: fakeFetch }), 0);
+    const usageText = out.join("\n");
+    assert.match(usageText, /Succeeded: 1684 calls \(1047 credits charged\)/);
+    assert.match(usageText, /Failed:\s+77 calls \(0 credits charged, billed only on success\)/);
+    assert.match(usageText, /Balance:\s+5 credits/);
+
+    out.length = 0;
+    assert.equal(await runCli(["resend"], { say: (m) => out.push(m), err: () => {}, fetchImpl: fakeFetch }), 0);
+    assert.match(out.join("\n"), /Confirmation link sent to your email \(dev@example\.com\)/);
+    assert.equal(seen[1].method, "POST");
+  }),
+);
