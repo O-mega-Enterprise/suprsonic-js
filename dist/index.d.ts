@@ -14,10 +14,19 @@
  * are auto-generated from unified-apis.json. Use client.run() for any capability.
  */
 import { type GeneratedMethods } from "./generated.js";
+import { SDK_VERSION } from "./version.js";
 import { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions } from "./login.js";
 import { FirecrawlApp, GoogleSearch, TavilyClient, type DropInClientOptions, type FirecrawlScrapeParams, type SerpApiParams, type TavilySearchOptions } from "./dropin.js";
 export { keyFilePath, saveKey, savedKey, signIn, SignInError, GoogleSearch, TavilyClient, FirecrawlApp, type SignInOptions, type DropInClientOptions, type SerpApiParams, type TavilySearchOptions, type FirecrawlScrapeParams, };
-export declare const SDK_VERSION = "0.3.18";
+export { SDK_VERSION };
+export declare const MAX_CREDITS_HEADER = "X-Suprsonic-Max-Credits";
+export declare const MAX_COST_USD_HEADER = "X-Suprsonic-Max-Cost-Usd";
+export interface SuprsonicClientOptions {
+    /** Maximum credits allowed per request (sent as X-Suprsonic-Max-Credits). */
+    maxCredits?: number;
+    /** Maximum prepaid USD allowed per request (sent as X-Suprsonic-Max-Cost-Usd). */
+    maxCostUsd?: number;
+}
 export interface SuprsonicErrorPayload {
     type?: string;
     title?: string;
@@ -42,6 +51,10 @@ export interface SuprsonicAccountInfo {
 export interface SuprsonicRequestOptions {
     idempotencyKey?: string;
     raiseOnError?: boolean;
+    /** Override maximum credits allowed for this request. */
+    maxCredits?: number;
+    /** Override maximum prepaid USD allowed for this request. */
+    maxCostUsd?: number;
 }
 export interface SuprsonicResult {
     success: boolean;
@@ -89,16 +102,25 @@ export interface Suprsonic extends Omit<GeneratedMethods, "emails" | "profiles" 
 export declare class Suprsonic {
     private apiKey;
     private baseUrl;
+    private maxCredits?;
+    private maxCostUsd?;
     emails: CapabilityNamespace;
     profiles: CapabilityNamespace;
     companies: CapabilityNamespace;
     documents: CapabilityNamespace;
     [key: string]: any;
-    constructor(apiKey?: string, baseUrl?: string);
+    constructor(apiKey?: string, baseUrl?: string, options?: SuprsonicClientOptions);
     private namespace;
     private parseAgentResponse;
     /** Verify the API key and fetch live credits and prepaid USD balance (GET /v1/account, 0 credits). */
     account(): Promise<SuprsonicAccountInfo>;
+    private buildHeaders;
+    /**
+     * Validate a named capability request and check its price and spending limits without executing it (0 credits).
+     * Catches misspelled fields, invalid destinations, and spending limit refusals before calling run().
+     * Read data.funding.status ("covered", "short", "budget_limit", "needs_details") before running.
+     */
+    validate(capability: string, params?: Record<string, unknown>, options?: Omit<SuprsonicRequestOptions, "idempotencyKey">): Promise<SuprsonicResult>;
     /** Send a plain-English request to POST /v1/agent so Suprsonic routes the capability automatically. */
     ask(request: string, options?: SuprsonicRequestOptions): Promise<SuprsonicResult>;
     /** Call any capability via the Agent API. */

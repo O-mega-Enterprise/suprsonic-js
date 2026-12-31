@@ -1,6 +1,69 @@
 # suprsonic
 
-TypeScript SDK for [Suprsonic](https://suprsonic.ai). One API key, dozens of capabilities for your AI agent.
+TypeScript SDK and CLI for [Suprsonic](https://suprsonic.ai). One API key, 28 capabilities for your AI agent.
+
+## Test your app over HTTP (0 credits, no account)
+
+Run a complete simulated background MP4 job locally (start, poll, and download a two-second test MP4) without signing up or spending credits:
+
+```bash
+npx suprsonic test-video --output sample.mp4
+```
+
+**Test your own worker in any language against a local server:**
+
+```bash
+npx suprsonic serve --port 8765
+```
+
+Point your client's base URL at `http://127.0.0.1:8765` with `Authorization: Bearer simulated`. The server binds to loopback only, enforces `background: true`, replays identical `Idempotency-Key` retries, rejects changed bodies on the same key with HTTP 422, and reports simulated credits once on first collection. Restart with `--scenario video_private` (HTTP 422) or `--scenario insufficient_credits` (HTTP 402) to verify your error paths.
+
+For automated Node test suites (`node:test`, Vitest, Jest), start an isolated port per test:
+
+```typescript
+import { Suprsonic } from "suprsonic";
+import { SIMULATED_API_KEY, startVideoTestServer } from "suprsonic/testing";
+
+const server = await startVideoTestServer("done");
+try {
+  const api = new Suprsonic(SIMULATED_API_KEY, server.baseUrl);
+  const res = await api.videoDownload("https://source.invalid/demo", { background: true, wait: true });
+  console.log(res.data?.download_url, res.credits_used); // 3 simulated credits
+} finally {
+  await server.close();
+}
+```
+
+## Validate any request before spending credits
+
+Sign in with `npx suprsonic login` (25 free credits, no card) or set `SUPRSONIC_API_KEY`. Validate the exact request payload and spending caps against `POST /v1/agent/validate` for **0 credits**:
+
+```bash
+# Check a video download payload and balance (0 credits)
+npx suprsonic test-video --check --url "$VIDEO_URL"
+
+# Or validate any of the 28 capabilities with a spending cap (0 credits)
+npx suprsonic validate search '{"query":"best agent apis","mode":"serp"}' --max-credits 2
+```
+
+In TypeScript, `client.validate()` catches misspelled parameters (`backgrond` instead of `background`), private/invalid destinations, and `maxCredits` / `maxCostUsd` cap violations before calling `client.run()`:
+
+```typescript
+import { Suprsonic } from "suprsonic";
+
+const api = new Suprsonic(undefined, undefined, { maxCredits: 3, maxCostUsd: 0 });
+const typo = await api.validate("video-download", { url: process.env.VIDEO_URL, backgrond: true });
+console.log(typo.error); // catches misspelled "backgrond" at 0 credits
+
+const check = await api.validate("video-download", { url: process.env.VIDEO_URL, background: true });
+console.log(check.data?.estimate, check.data?.funding);
+```
+
+When ready to run one bounded live download, pass `--live`, `--max-credits`, and a unique `--start-key`:
+
+```bash
+npx suprsonic test-video --live --url "$VIDEO_URL" --max-credits 3 --start-key import-001 --output first.mp4
+```
 
 ## Install
 

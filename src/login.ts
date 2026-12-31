@@ -9,10 +9,11 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { SDK_VERSION } from "./version.js";
 
 export const DEFAULT_BASE_URL = "https://suprsonic.ai";
 export const DEVICE_GRANT_TYPE = "urn:ietf:params:oauth:grant-type:device_code";
-const CLI_VERSION = "0.3.17";
+const CLI_VERSION = SDK_VERSION;
 const CLI_USER_AGENT = `suprsonic-js/${CLI_VERSION}`;
 const STARTER_PACK_URL =
   "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=npm&utm_medium=cli&utm_campaign=low_credits";
@@ -183,6 +184,11 @@ function printHelp(say: (msg: string) => void): void {
       `suprsonic ${CLI_VERSION} - connect this machine to Suprsonic (25 free credits, no card)`,
       "",
       "Usage:",
+      "  npx suprsonic test-video [--output sample.mp4]   Run local simulated MP4 job (0 credits, no key)",
+      "  npx suprsonic test-video --check --url <url>     Validate request & quote cost online (0 credits)",
+      "  npx suprsonic test-video --live --url <url> --max-credits <n> --start-key <id> --output <file>",
+      "  npx suprsonic serve [--port 8765] [--scenario done|video_private|insufficient_credits]",
+      "  npx suprsonic validate <capability> '<json>' [--max-credits <n>] [--max-cost-usd <n>]",
       "  npx suprsonic login [--name <label>] [--force]   Sign in via browser link and save key",
       "  npx suprsonic status                             Show active account, plan, and credits",
       "  npx suprsonic logout                             Remove the saved key on this machine",
@@ -290,6 +296,17 @@ export async function runCli(argv: string[], options: CliOptions = {}): Promise<
       err(e instanceof Error ? e.message : String(e));
       return 1;
     }
+  }
+
+  if (cmd === "serve" || cmd === "test-video" || cmd === "validate") {
+    const testing = await import("./testing.js");
+    if (cmd === "serve") {
+      return testing.runServeCommand(argv.slice(1), { say, err });
+    }
+    if (cmd === "test-video") {
+      return testing.runTestVideoCommand(argv.slice(1), { say, err, baseUrl });
+    }
+    return testing.runValidateCommand(argv.slice(1), { say, err, baseUrl });
   }
 
   err(`Unknown command: ${cmd}`);

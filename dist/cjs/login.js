@@ -6,6 +6,39 @@
  * to `~/.config/suprsonic/key` (mode 0600), shared with `uvx suprsonic login`, `suprsonic-mcp`,
  * `suprsonic-ai-sdk`, and the Suprsonic VS Code, Raycast, Alfred, and Obsidian tools.
  */
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -19,9 +52,10 @@ exports.runCli = runCli;
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_os_1 = __importDefault(require("node:os"));
 const node_path_1 = __importDefault(require("node:path"));
+const version_js_1 = require("./version.js");
 exports.DEFAULT_BASE_URL = "https://suprsonic.ai";
 exports.DEVICE_GRANT_TYPE = "urn:ietf:params:oauth:grant-type:device_code";
-const CLI_VERSION = "0.3.17";
+const CLI_VERSION = version_js_1.SDK_VERSION;
 const CLI_USER_AGENT = `suprsonic-js/${CLI_VERSION}`;
 const STARTER_PACK_URL = "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=npm&utm_medium=cli&utm_campaign=low_credits";
 const PRO_TRIAL_URL = "https://suprsonic.ai/app/subscription?plan=pro&utm_source=npm&utm_medium=cli&utm_campaign=low_credits";
@@ -167,6 +201,11 @@ function printHelp(say) {
         `suprsonic ${CLI_VERSION} - connect this machine to Suprsonic (25 free credits, no card)`,
         "",
         "Usage:",
+        "  npx suprsonic test-video [--output sample.mp4]   Run local simulated MP4 job (0 credits, no key)",
+        "  npx suprsonic test-video --check --url <url>     Validate request & quote cost online (0 credits)",
+        "  npx suprsonic test-video --live --url <url> --max-credits <n> --start-key <id> --output <file>",
+        "  npx suprsonic serve [--port 8765] [--scenario done|video_private|insufficient_credits]",
+        "  npx suprsonic validate <capability> '<json>' [--max-credits <n>] [--max-cost-usd <n>]",
         "  npx suprsonic login [--name <label>] [--force]   Sign in via browser link and save key",
         "  npx suprsonic status                             Show active account, plan, and credits",
         "  npx suprsonic logout                             Remove the saved key on this machine",
@@ -262,6 +301,16 @@ async function runCli(argv, options = {}) {
             err(e instanceof Error ? e.message : String(e));
             return 1;
         }
+    }
+    if (cmd === "serve" || cmd === "test-video" || cmd === "validate") {
+        const testing = await Promise.resolve().then(() => __importStar(require("./testing.js")));
+        if (cmd === "serve") {
+            return testing.runServeCommand(argv.slice(1), { say, err });
+        }
+        if (cmd === "test-video") {
+            return testing.runTestVideoCommand(argv.slice(1), { say, err, baseUrl });
+        }
+        return testing.runValidateCommand(argv.slice(1), { say, err, baseUrl });
     }
     err(`Unknown command: ${cmd}`);
     printHelp(err);

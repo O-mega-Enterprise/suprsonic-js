@@ -15,6 +15,7 @@
  */
 
 import { bindGeneratedMethods, type GeneratedMethods } from "./generated.js";
+import { SDK_VERSION } from "./version.js";
 import { keyFilePath, saveKey, savedKey, signIn, SignInError, type SignInOptions } from "./login.js";
 import {
   FirecrawlApp,
@@ -42,10 +43,29 @@ export {
   type FirecrawlScrapeParams,
 };
 
-export const SDK_VERSION = "0.3.18";
+export { SDK_VERSION };
 
 const STARTER_PACK_402_URL =
   "https://suprsonic.ai/get-api-key?buy_pack=starter_500&utm_source=typescript-sdk&utm_medium=402";
+
+export const MAX_CREDITS_HEADER = "X-Suprsonic-Max-Credits";
+export const MAX_COST_USD_HEADER = "X-Suprsonic-Max-Cost-Usd";
+
+export interface SuprsonicClientOptions {
+  /** Maximum credits allowed per request (sent as X-Suprsonic-Max-Credits). */
+  maxCredits?: number;
+  /** Maximum prepaid USD allowed per request (sent as X-Suprsonic-Max-Cost-Usd). */
+  maxCostUsd?: number;
+}
+
+function validateBudgetLimits(maxCredits?: number, maxCostUsd?: number): void {
+  if (maxCredits !== undefined && (!Number.isInteger(maxCredits) || maxCredits < 0)) {
+    throw new RangeError("maxCredits must be a non-negative integer");
+  }
+  if (maxCostUsd !== undefined && (typeof maxCostUsd !== "number" || !Number.isFinite(maxCostUsd) || maxCostUsd < 0)) {
+    throw new RangeError("maxCostUsd must be a non-negative finite number");
+  }
+}
 
 export interface SuprsonicErrorPayload {
   type?: string;
@@ -73,6 +93,10 @@ export interface SuprsonicAccountInfo {
 export interface SuprsonicRequestOptions {
   idempotencyKey?: string;
   raiseOnError?: boolean;
+  /** Override maximum credits allowed for this request. */
+  maxCredits?: number;
+  /** Override maximum prepaid USD allowed for this request. */
+  maxCostUsd?: number;
 }
 
 export interface SuprsonicResult {
@@ -144,6 +168,8 @@ export interface Suprsonic extends Omit<GeneratedMethods, "emails" | "profiles" 
 export class Suprsonic {
   private apiKey: string;
   private baseUrl: string;
+  private maxCredits?: number;
+  private maxCostUsd?: number;
 
   public emails: CapabilityNamespace;
   public profiles: CapabilityNamespace;
@@ -153,7 +179,8 @@ export class Suprsonic {
   // Generated convenience methods are bound in the constructor
   [key: string]: any;
 
-  constructor(apiKey?: string, baseUrl = "https://suprsonic.ai") {
+  constructor(apiKey?: string, baseUrl = "https://suprsonic.ai", options: SuprsonicClientOptions = {}) {
+    validateBudgetLimits(options.maxCredits, options.maxCostUsd);
     const resolved = (
       apiKey ??
       (typeof process !== "undefined" ? process.env?.SUPRSONIC_API_KEY : undefined) ??
@@ -166,6 +193,8 @@ export class Suprsonic {
     }
     this.apiKey = resolved;
     this.baseUrl = baseUrl.replace(/\/$/, "");
+    this.maxCredits = options.maxCredits;
+    this.maxCostUsd = options.maxCostUsd;
 
     this.emails = this.namespace("emails");
     this.profiles = this.namespace("profiles");
@@ -240,16 +269,49 @@ export class Suprsonic {
     return (await resp.json()) as SuprsonicAccountInfo;
   }
 
-  /** Send a plain-English request to POST /v1/agent so Suprsonic routes the capability automatically. */
-  async ask(request: string, options: SuprsonicRequestOptions = {}): Promise<SuprsonicResult> {
+  private buildHeaders(options: SuprsonicRequestOptions = {}, includeIdempotency = true): Record<string, string> {
+    const maxCredits = options.maxCredits !== undefined ? options.maxCredits : this.maxCredits;
+    const maxCostUsd = options.maxCostUsd !== undefined ? options.maxCostUsd : this.maxCostUsd;
+    validateBudgetLimits(maxCredits, maxCostUsd);
     const headers: Record<string, string> = {
       Authorization: `Bearer ${this.apiKey}`,
       "Content-Type": "application/json",
       "User-Agent": `suprsonic-js/${SDK_VERSION}`,
     };
-    if (options.idempotencyKey) {
+    if (maxCredits !== undefined) {
+      headers[MAX_CREDITS_HEADER] = String(maxCredits);
+    }
+    if (maxCostUsd !== undefined) {
+      headers[MAX_COST_USD_HEADER] = String(maxCostUsd);
+    }
+    if (includeIdempotency && options.idempotencyKey) {
       headers["Idempotency-Key"] = options.idempotencyKey;
     }
+    return headers;
+  }
+
+  /**
+   * Validate a named capability request and check its price and spending limits without executing it (0 credits).
+   * Catches misspelled fields, invalid destinations, and spending limit refusals before calling run().
+   * Read data.funding.status ("covered", "short", "budget_limit", "needs_details") before running.
+   */
+  async validate(
+    capability: string,
+    params: Record<string, unknown> = {},
+    options: Omit<SuprsonicRequestOptions, "idempotencyKey"> = {},
+  ): Promise<SuprsonicResult> {
+    const headers = this.buildHeaders(options, false);
+    const resp = await fetch(`${this.baseUrl}/v1/agent/validate`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ capability, params }),
+    });
+    return this.parseAgentResponse(resp, options.raiseOnError);
+  }
+
+  /** Send a plain-English request to POST /v1/agent so Suprsonic routes the capability automatically. */
+  async ask(request: string, options: SuprsonicRequestOptions = {}): Promise<SuprsonicResult> {
+    const headers = this.buildHeaders(options, true);
     const resp = await fetch(`${this.baseUrl}/v1/agent`, {
       method: "POST",
       headers,
@@ -264,14 +326,7 @@ export class Suprsonic {
     params: Record<string, unknown> = {},
     options: SuprsonicRequestOptions = {},
   ): Promise<SuprsonicResult> {
-    const headers: Record<string, string> = {
-      Authorization: `Bearer ${this.apiKey}`,
-      "Content-Type": "application/json",
-      "User-Agent": `suprsonic-js/${SDK_VERSION}`,
-    };
-    if (options.idempotencyKey) {
-      headers["Idempotency-Key"] = options.idempotencyKey;
-    }
+    const headers = this.buildHeaders(options, true);
     const resp = await fetch(`${this.baseUrl}/v1/agent`, {
       method: "POST",
       headers,
