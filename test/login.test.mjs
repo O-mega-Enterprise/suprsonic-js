@@ -131,13 +131,56 @@ test(
         return Response.json({ access_token: "omk_cli_key" });
       }
       if (String(url).endsWith("/v1/account")) {
-        return Response.json({ email: "dev@example.com", plan: "free", credits: 10, balance_usd: 0 });
+        return Response.json({
+          success: true,
+          data: {
+            email: "dev@example.com",
+            plan: "Free",
+            credits: 4,
+            balance_usd: 0,
+            billing_proof: {
+              window_days: 30,
+              calls_succeeded: 12,
+              calls_failed: 3,
+              credits_charged: 21,
+              failed_credits_charged: 0,
+              distinct_capabilities: 1,
+            },
+            topup_url: "https://suprsonic.ai/api/subscription/pack-pay/signed-tok",
+            topup_offer: {
+              kind: "credit_pack",
+              id: "starter_500",
+              price_usd: 9,
+              credits: 500,
+              recurring: false,
+              url: "https://suprsonic.ai/api/subscription/pack-pay/signed-tok",
+            },
+          },
+          credits_used: 0,
+        });
+      }
+      if (String(url).includes("/v1/usage")) {
+        return Response.json({
+          success: true,
+          data: {
+            summary: {
+              calls_total: 15,
+              calls_succeeded: 12,
+              calls_failed: 3,
+              credits_charged: 21,
+              failed_credits_charged: 0,
+            },
+            balance: { credits: 4, balance_usd: 0 },
+          },
+          credits_used: 0,
+        });
       }
       return new Response("not found", { status: 404 });
     };
 
     assert.equal(await runCli(["--help"], { say: (m) => out.push(m), err: (m) => errOut.push(m) }), 0);
     assert.match(out.join("\n"), /npx suprsonic login/);
+    assert.match(out.join("\n"), /npx suprsonic usage/);
 
     out.length = 0;
     assert.equal(
@@ -151,16 +194,81 @@ test(
     );
     assert.equal(savedKey(), "omk_cli_key");
     assert.match(out.join("\n"), /dev@example\.com/);
+    assert.match(out.join("\n"), /4 credits/);
+    assert.match(out.join("\n"), /12 succeeded \(21 cr\), 3 failed \(0 cr charged\)/);
+    assert.match(out.join("\n"), /pack-pay\/signed-tok/);
 
     out.length = 0;
     assert.equal(await runCli(["status"], { say: (m) => out.push(m), err: (m) => errOut.push(m), fetchImpl: fakeFetch }), 0);
-    assert.match(out.join("\n"), /buy_pack=starter_500/);
+    assert.match(out.join("\n"), /dev@example\.com, Free, 4 credits/);
+    assert.match(out.join("\n"), /pack-pay\/signed-tok/);
+
+    out.length = 0;
+    assert.equal(await runCli(["usage", "--days", "14"], { say: (m) => out.push(m), err: (m) => errOut.push(m), fetchImpl: fakeFetch }), 0);
+    assert.match(out.join("\n"), /Succeeded: 12 calls \(21 credits charged\)/);
+    assert.match(out.join("\n"), /Failed:\s+3 calls \(0 credits charged/);
 
     out.length = 0;
     assert.equal(await runCli(["logout"], { say: (m) => out.push(m), err: (m) => errOut.push(m) }), 0);
     assert.equal(savedKey(), "");
   }),
 );
+
+test(
+  "status shows email confirmation action instead of buy link when welcome_credits awaits confirmation",
+  withTempConfig(async () => {
+    saveKey("omk_pending");
+    const out = [];
+    const fakeFetch = async (url) => {
+      if (String(url).endsWith("/v1/account")) {
+        return Response.json({
+          success: true,
+          data: {
+            email: "new@example.com",
+            plan: "Free",
+            credits: 0,
+            balance_usd: 0,
+            welcome_credits: {
+              status: "confirm_email",
+              credits: 25,
+              email: "new@example.com",
+              action_url: "https://suprsonic.ai/app/api",
+            },
+          },
+          credits_used: 0,
+        });
+      }
+      return new Response("not found", { status: 404 });
+    };
+    assert.equal(await runCli(["status"], { say: (m) => out.push(m), err: () => {}, fetchImpl: fakeFetch }), 0);
+    const rendered = out.join("\n");
+    assert.match(rendered, /confirm your email \(new@example\.com\) to unlock 25 free credits/i);
+    assert.doesNotMatch(rendered, /buy_pack=/);
+  }),
+);
+
+test("Suprsonic.account() unwraps the live {success, data} envelope", async () => {
+  const { Suprsonic } = await import("../dist/index.js");
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/v1/account")) {
+      return Response.json({
+        success: true,
+        data: { email: "sdk@example.com", plan: "Free", credits: 25, balance_usd: 0 },
+        credits_used: 0,
+      });
+    }
+    return new Response("not found", { status: 404 });
+  };
+  try {
+    const client = new Suprsonic("omk_test", "https://suprsonic.ai");
+    const acct = await client.account();
+    assert.equal(acct.email, "sdk@example.com");
+    assert.equal(acct.credits, 25);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
 
 test("SuprsonicError attaches starter pack paymentUrl on HTTP 402", () => {
   const err = new SuprsonicError({ title: "Insufficient credits", status: 402, detail: "Out of credits" }, 402);

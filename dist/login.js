@@ -132,7 +132,32 @@ async function fetchAccount(key, baseUrl, fetchImpl) {
         });
         if (resp.status !== 200)
             return null;
-        return (await resp.json());
+        const body = (await resp.json());
+        if (body && typeof body.data === "object" && body.data !== null && !Array.isArray(body.data)) {
+            return body.data;
+        }
+        return body;
+    }
+    catch {
+        return null;
+    }
+}
+async function fetchUsage(key, baseUrl, days, fetchImpl) {
+    try {
+        const resp = await fetchImpl(`${baseUrl.replace(/\/$/, "")}/v1/usage?days=${days}&limit=10`, {
+            method: "GET",
+            headers: {
+                Authorization: `Bearer ${key}`,
+                "User-Agent": CLI_USER_AGENT,
+            },
+        });
+        if (resp.status !== 200)
+            return null;
+        const body = (await resp.json());
+        if (body && typeof body.data === "object" && body.data !== null && !Array.isArray(body.data)) {
+            return body.data;
+        }
+        return body;
     }
     catch {
         return null;
@@ -151,6 +176,42 @@ function formatAccountLine(info) {
     }
     return parts.join(", ");
 }
+function printAccountDetails(info, say) {
+    const wc = info.welcome_credits;
+    if (wc && typeof wc === "object") {
+        if (wc.status === "confirm_email") {
+            const target = wc.email ? ` (${wc.email})` : "";
+            say(`Action needed: confirm your email${target} to unlock ${wc.credits ?? 25} free credits: ${wc.action_url || "https://suprsonic.ai/app/api"}`);
+        }
+        else if (wc.status === "held") {
+            say(`Email confirmed. Your ${wc.credits ?? 25} free credits unlock tomorrow (UTC) when today's daily limit resets.`);
+        }
+    }
+    const proof = info.billing_proof;
+    if (proof && typeof proof === "object") {
+        const ok = Number(proof.calls_succeeded ?? 0);
+        const fail = Number(proof.calls_failed ?? 0);
+        const charged = Number(proof.credits_charged ?? 0);
+        const failCharged = Number(proof.failed_credits_charged ?? 0);
+        const days = Number(proof.window_days ?? 30);
+        say(`Last ${days}d billing proof: ${ok} succeeded (${charged} cr), ${fail} failed (${failCharged} cr charged). Audit free: npx suprsonic usage`);
+    }
+    if (wc && typeof wc === "object" && (wc.status === "confirm_email" || wc.status === "held")) {
+        return;
+    }
+    if (typeof info.topup_url === "string" && info.topup_url) {
+        const offer = info.topup_offer;
+        const label = offer && typeof offer.price_usd === "number" && typeof offer.credits === "number"
+            ? `Add ${offer.credits} prepaid credits ($${offer.price_usd} once, 1-click checkout)`
+            : "Add prepaid credits (1-click checkout)";
+        say(`${label}: ${info.topup_url}`);
+        return;
+    }
+    if (typeof info.credits === "number" && info.credits < 25) {
+        say(`Add 500 prepaid credits ($9 once): ${STARTER_PACK_URL}`);
+        say(`Or start a free 7-day Pro trial (300 credits): ${PRO_TRIAL_URL}`);
+    }
+}
 function printHelp(say) {
     say([
         `suprsonic ${CLI_VERSION} - connect this machine to Suprsonic (25 free credits, no card)`,
@@ -162,7 +223,8 @@ function printHelp(say) {
         "  npx suprsonic serve [--port 8765] [--scenario done|video_private|insufficient_credits]",
         "  npx suprsonic validate <capability> '<json>' [--max-credits <n>] [--max-cost-usd <n>]",
         "  npx suprsonic login [--name <label>] [--force]   Sign in via browser link and save key",
-        "  npx suprsonic status                             Show active account, plan, and credits",
+        "  npx suprsonic status                             Show active account, plan, billing proof, and credits",
+        "  npx suprsonic usage [--days 30]                  Audit delivered calls vs charges (0 credits)",
         "  npx suprsonic logout                             Remove the saved key on this machine",
         "  npx suprsonic --version                          Show version",
         "",
@@ -211,9 +273,49 @@ export async function runCli(argv, options = {}) {
             return 1;
         }
         say(`Signed in (${source}): ${formatAccountLine(info)}`);
-        if (typeof info.credits === "number" && info.credits < 25) {
-            say(`Add 500 prepaid credits ($9 once): ${STARTER_PACK_URL}`);
-            say(`Or start a free 7-day Pro trial (300 credits): ${PRO_TRIAL_URL}`);
+        printAccountDetails(info, say);
+        return 0;
+    }
+    if (cmd === "usage") {
+        const envKey = (process.env.SUPRSONIC_API_KEY || "").trim();
+        const diskKey = savedKey();
+        const activeKey = envKey || diskKey;
+        if (!activeKey) {
+            say("Not signed in. Run `npx suprsonic login` (25 free credits, no card).");
+            return 1;
+        }
+        let days = 30;
+        for (let i = 1; i < argv.length; i++) {
+            const arg = argv[i];
+            if (arg === "--days" && argv[i + 1]) {
+                const parsed = Number(argv[++i]);
+                if (Number.isInteger(parsed) && parsed > 0 && parsed <= 90)
+                    days = parsed;
+            }
+            else if (arg.startsWith("--days=")) {
+                const parsed = Number(arg.slice("--days=".length));
+                if (Number.isInteger(parsed) && parsed > 0 && parsed <= 90)
+                    days = parsed;
+            }
+        }
+        const report = await fetchUsage(activeKey, baseUrl, days, fetchImpl);
+        if (!report) {
+            err("Could not read usage ledger from Suprsonic. Run `npx suprsonic status` to verify your key.");
+            return 1;
+        }
+        const summary = report.summary ?? {};
+        const bal = report.balance ?? {};
+        const totalCalls = Number(summary.calls_total ?? summary.total_calls ?? 0);
+        const failedCalls = Number(summary.calls_failed ?? summary.failed_calls ?? 0);
+        const succeededCalls = Number(summary.calls_succeeded ?? Math.max(totalCalls - failedCalls, 0));
+        const creditsCharged = Number(summary.credits_charged ?? summary.net_credits_charged ?? 0);
+        const failedCharged = Number(summary.failed_credits_charged ?? 0);
+        say(`Usage ledger (last ${days}d, 0 credits to check):`);
+        say(`  Succeeded: ${succeededCalls} calls (${creditsCharged} credits charged)`);
+        say(`  Failed:    ${failedCalls} calls (${failedCharged} credits charged, billed only on success)`);
+        if (typeof bal.credits === "number") {
+            const usdPart = typeof bal.balance_usd === "number" && bal.balance_usd > 0 ? `, $${bal.balance_usd.toFixed(2)} USD balance` : "";
+            say(`  Balance:   ${bal.credits} credits${usdPart}`);
         }
         return 0;
     }
@@ -247,6 +349,7 @@ export async function runCli(argv, options = {}) {
             const info = await fetchAccount(key, baseUrl, fetchImpl);
             if (info) {
                 say(`\nSigned in: ${formatAccountLine(info)}`);
+                printAccountDetails(info, say);
             }
             say(`Saved key to ${savedPath} (permissions 0600).`);
             say("Suprsonic SDKs, MCP server, and agent tools on this machine will use it automatically.");

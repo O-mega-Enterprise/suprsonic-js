@@ -46,7 +46,43 @@ export interface SuprsonicAccountInfo {
     plan?: string;
     credits: number;
     balance_usd: number;
+    welcome_credits?: {
+        status: "confirm_email" | "held" | string;
+        credits: number;
+        email?: string | null;
+        action_url?: string;
+    };
+    billing_proof?: {
+        window_days: number;
+        calls_succeeded: number;
+        calls_failed: number;
+        credits_charged: number;
+        failed_credits_charged: number;
+        distinct_capabilities: number;
+        reconcile_url?: string;
+    };
+    topup_url?: string;
+    topup_offer?: {
+        kind: string;
+        id: string;
+        price_usd: number;
+        credits: number;
+        recurring: boolean;
+        url: string;
+    };
+    key_budget?: Record<string, unknown>;
     [key: string]: unknown;
+}
+export interface SuprsonicUsageQuery {
+    days?: number;
+    since?: string;
+    until?: string;
+    endpoint?: string;
+    idempotency_key?: string;
+    request_id?: string;
+    job_id?: string;
+    limit?: number;
+    offset?: number;
 }
 export interface SuprsonicRequestOptions {
     idempotencyKey?: string;
@@ -112,8 +148,12 @@ export declare class Suprsonic {
     constructor(apiKey?: string, baseUrl?: string, options?: SuprsonicClientOptions);
     private namespace;
     private parseAgentResponse;
-    /** Verify the API key and fetch live credits and prepaid USD balance (GET /v1/account, 0 credits). */
+    /** Verify the API key and fetch live credits, billing proof, and prepaid USD balance (GET /v1/account, 0 credits). */
     account(): Promise<SuprsonicAccountInfo>;
+    /** Read itemized calls, non-gateway debits, refunds, and live balance for programmatic audit (GET /v1/usage, 0 credits). */
+    usage(query?: SuprsonicUsageQuery): Promise<Record<string, unknown>>;
+    /** Reconcile a recurring job's locally delivered items against authoritative server charges (POST /v1/usage/reconcile, 0 credits). */
+    reconcile(payload: Record<string, unknown>): Promise<Record<string, unknown>>;
     private buildHeaders;
     /**
      * Validate a named capability request and check its price and spending limits without executing it (0 credits).

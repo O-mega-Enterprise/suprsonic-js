@@ -151,7 +151,7 @@ export class Suprsonic {
         }
         return result;
     }
-    /** Verify the API key and fetch live credits and prepaid USD balance (GET /v1/account, 0 credits). */
+    /** Verify the API key and fetch live credits, billing proof, and prepaid USD balance (GET /v1/account, 0 credits). */
     async account() {
         const resp = await fetch(`${this.baseUrl}/v1/account`, {
             method: "GET",
@@ -163,7 +163,54 @@ export class Suprsonic {
         if (!resp.ok) {
             await this.parseAgentResponse(resp, true);
         }
-        return (await resp.json());
+        const body = (await resp.json());
+        const unwrapped = body && typeof body.data === "object" && body.data !== null && !Array.isArray(body.data)
+            ? body.data
+            : body;
+        return unwrapped;
+    }
+    /** Read itemized calls, non-gateway debits, refunds, and live balance for programmatic audit (GET /v1/usage, 0 credits). */
+    async usage(query = {}) {
+        const params = new URLSearchParams();
+        for (const [k, v] of Object.entries(query)) {
+            if (v !== undefined && v !== null && String(v).trim() !== "") {
+                params.set(k, String(v));
+            }
+        }
+        const qs = params.toString();
+        const resp = await fetch(`${this.baseUrl}/v1/usage${qs ? `?${qs}` : ""}`, {
+            method: "GET",
+            headers: {
+                Authorization: `Bearer ${this.apiKey}`,
+                "User-Agent": `suprsonic-js/${SDK_VERSION}`,
+            },
+        });
+        if (!resp.ok) {
+            await this.parseAgentResponse(resp, true);
+        }
+        const body = (await resp.json());
+        return body && typeof body.data === "object" && body.data !== null && !Array.isArray(body.data)
+            ? body.data
+            : body;
+    }
+    /** Reconcile a recurring job's locally delivered items against authoritative server charges (POST /v1/usage/reconcile, 0 credits). */
+    async reconcile(payload) {
+        const resp = await fetch(`${this.baseUrl}/v1/usage/reconcile`, {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${this.apiKey}`,
+                "Content-Type": "application/json",
+                "User-Agent": `suprsonic-js/${SDK_VERSION}`,
+            },
+            body: JSON.stringify(payload),
+        });
+        if (!resp.ok) {
+            await this.parseAgentResponse(resp, true);
+        }
+        const body = (await resp.json());
+        return body && typeof body.data === "object" && body.data !== null && !Array.isArray(body.data)
+            ? body.data
+            : body;
     }
     buildHeaders(options = {}, includeIdempotency = true) {
         const maxCredits = options.maxCredits !== undefined ? options.maxCredits : this.maxCredits;

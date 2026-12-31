@@ -87,7 +87,44 @@ export interface SuprsonicAccountInfo {
   plan?: string;
   credits: number;
   balance_usd: number;
+  welcome_credits?: {
+    status: "confirm_email" | "held" | string;
+    credits: number;
+    email?: string | null;
+    action_url?: string;
+  };
+  billing_proof?: {
+    window_days: number;
+    calls_succeeded: number;
+    calls_failed: number;
+    credits_charged: number;
+    failed_credits_charged: number;
+    distinct_capabilities: number;
+    reconcile_url?: string;
+  };
+  topup_url?: string;
+  topup_offer?: {
+    kind: string;
+    id: string;
+    price_usd: number;
+    credits: number;
+    recurring: boolean;
+    url: string;
+  };
+  key_budget?: Record<string, unknown>;
   [key: string]: unknown;
+}
+
+export interface SuprsonicUsageQuery {
+  days?: number;
+  since?: string;
+  until?: string;
+  endpoint?: string;
+  idempotency_key?: string;
+  request_id?: string;
+  job_id?: string;
+  limit?: number;
+  offset?: number;
 }
 
 export interface SuprsonicRequestOptions {
@@ -254,7 +291,7 @@ export class Suprsonic {
     return result;
   }
 
-  /** Verify the API key and fetch live credits and prepaid USD balance (GET /v1/account, 0 credits). */
+  /** Verify the API key and fetch live credits, billing proof, and prepaid USD balance (GET /v1/account, 0 credits). */
   async account(): Promise<SuprsonicAccountInfo> {
     const resp = await fetch(`${this.baseUrl}/v1/account`, {
       method: "GET",
@@ -266,7 +303,57 @@ export class Suprsonic {
     if (!resp.ok) {
       await this.parseAgentResponse(resp, true);
     }
-    return (await resp.json()) as SuprsonicAccountInfo;
+    const body = (await resp.json()) as Record<string, unknown>;
+    const unwrapped =
+      body && typeof body.data === "object" && body.data !== null && !Array.isArray(body.data)
+        ? (body.data as SuprsonicAccountInfo)
+        : (body as SuprsonicAccountInfo);
+    return unwrapped;
+  }
+
+  /** Read itemized calls, non-gateway debits, refunds, and live balance for programmatic audit (GET /v1/usage, 0 credits). */
+  async usage(query: SuprsonicUsageQuery = {}): Promise<Record<string, unknown>> {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(query)) {
+      if (v !== undefined && v !== null && String(v).trim() !== "") {
+        params.set(k, String(v));
+      }
+    }
+    const qs = params.toString();
+    const resp = await fetch(`${this.baseUrl}/v1/usage${qs ? `?${qs}` : ""}`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        "User-Agent": `suprsonic-js/${SDK_VERSION}`,
+      },
+    });
+    if (!resp.ok) {
+      await this.parseAgentResponse(resp, true);
+    }
+    const body = (await resp.json()) as Record<string, unknown>;
+    return body && typeof body.data === "object" && body.data !== null && !Array.isArray(body.data)
+      ? (body.data as Record<string, unknown>)
+      : body;
+  }
+
+  /** Reconcile a recurring job's locally delivered items against authoritative server charges (POST /v1/usage/reconcile, 0 credits). */
+  async reconcile(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const resp = await fetch(`${this.baseUrl}/v1/usage/reconcile`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        "Content-Type": "application/json",
+        "User-Agent": `suprsonic-js/${SDK_VERSION}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok) {
+      await this.parseAgentResponse(resp, true);
+    }
+    const body = (await resp.json()) as Record<string, unknown>;
+    return body && typeof body.data === "object" && body.data !== null && !Array.isArray(body.data)
+      ? (body.data as Record<string, unknown>)
+      : body;
   }
 
   private buildHeaders(options: SuprsonicRequestOptions = {}, includeIdempotency = true): Record<string, string> {
