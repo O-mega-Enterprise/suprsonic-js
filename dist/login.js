@@ -151,16 +151,27 @@ async function fetchUsage(key, baseUrl, days, fetchImpl) {
                 "User-Agent": CLI_USER_AGENT,
             },
         });
-        if (resp.status !== 200)
-            return null;
-        const body = (await resp.json());
-        if (body && typeof body.data === "object" && body.data !== null && !Array.isArray(body.data)) {
-            return body.data;
+        if (resp.status !== 200) {
+            let message;
+            try {
+                const body = (await resp.json());
+                const raw = body?.error?.message ?? body?.error?.title ?? body?.detail;
+                if (typeof raw === "string" && raw.trim())
+                    message = raw.trim();
+            }
+            catch {
+                // Ignore non-JSON error body
+            }
+            return { ok: false, status: resp.status, message };
         }
-        return body;
+        const body = (await resp.json());
+        const data = body && typeof body.data === "object" && body.data !== null && !Array.isArray(body.data)
+            ? body.data
+            : body;
+        return { ok: true, data };
     }
     catch {
-        return null;
+        return { ok: false, status: 0 };
     }
 }
 async function resendConfirmation(key, baseUrl, fetchImpl) {
@@ -246,7 +257,7 @@ function printHelp(say) {
         "  npx suprsonic validate <capability> '<json>' [--max-credits <n>] [--max-cost-usd <n>]",
         "  npx suprsonic login [--name <label>] [--force]   Sign in via browser link and save key",
         "  npx suprsonic status                             Show active account, plan, billing proof, and credits",
-        "  npx suprsonic usage [--days 30]                  Audit delivered calls vs charges (0 credits)",
+        "  npx suprsonic usage [--days 7]                   Audit delivered calls vs charges (0 credits; up to 30d on Max)",
         "  npx suprsonic resend                             Resend the email confirmation link for 25 free credits",
         "  npx suprsonic logout                             Remove the saved key on this machine",
         "  npx suprsonic --version                          Show version",
@@ -307,7 +318,7 @@ export async function runCli(argv, options = {}) {
             say("Not signed in. Run `npx suprsonic login` (25 free credits, no card).");
             return 1;
         }
-        let days = 30;
+        let days = 7;
         for (let i = 1; i < argv.length; i++) {
             const arg = argv[i];
             if (arg === "--days" && argv[i + 1]) {
@@ -321,11 +332,18 @@ export async function runCli(argv, options = {}) {
                     days = parsed;
             }
         }
-        const report = await fetchUsage(activeKey, baseUrl, days, fetchImpl);
-        if (!report) {
-            err("Could not read usage ledger from Suprsonic. Run `npx suprsonic status` to verify your key.");
+        const fetched = await fetchUsage(activeKey, baseUrl, days, fetchImpl);
+        if (!fetched.ok) {
+            if (fetched.status === 403) {
+                const reason = fetched.message || "Extended API history requires Max.";
+                err(`${reason} Pass --days 7 (included on all plans).`);
+            }
+            else {
+                err("Could not read usage ledger from Suprsonic. Run `npx suprsonic status` to verify your key.");
+            }
             return 1;
         }
+        const report = fetched.data;
         const summary = report.summary ?? {};
         const bal = report.balance ?? {};
         const totalCalls = Number(summary.calls_total ?? summary.total_calls ?? 0);

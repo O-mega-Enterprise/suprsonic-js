@@ -308,11 +308,25 @@ test(
       }
       return new Response("not found", { status: 404 });
     };
-    assert.equal(await runCli(["usage", "--days", "7"], { say: (m) => out.push(m), err: () => {}, fetchImpl: fakeFetch }), 0);
+    assert.equal(await runCli(["usage"], { say: (m) => out.push(m), err: () => {}, fetchImpl: fakeFetch }), 0);
+    assert.match(seen[0].url, /\/v1\/usage\?days=7&limit=10$/);
     const usageText = out.join("\n");
     assert.match(usageText, /Succeeded: 1684 calls \(1047 credits charged\)/);
     assert.match(usageText, /Failed:\s+77 calls \(0 credits charged, billed only on success\)/);
     assert.match(usageText, /Balance:\s+5 credits/);
+
+    const errOut = [];
+    const code403 = await runCli(["usage", "--days", "30"], {
+      say: () => {},
+      err: (m) => errOut.push(m),
+      fetchImpl: async () =>
+        Response.json(
+          { success: false, error: { status: 403, message: "Upgrade to Max to use extended API history." } },
+          { status: 403 },
+        ),
+    });
+    assert.equal(code403, 1);
+    assert.match(errOut.join("\n"), /Upgrade to Max to use extended API history\. Pass --days 7/);
 
     out.length = 0;
     assert.equal(await runCli(["resend"], { say: (m) => out.push(m), err: () => {}, fetchImpl: fakeFetch }), 0);

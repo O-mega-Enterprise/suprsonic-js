@@ -171,12 +171,16 @@ async function fetchAccount(
   }
 }
 
+type UsageFetchResult =
+  | { ok: true; data: Record<string, any> }
+  | { ok: false; status: number; message?: string };
+
 async function fetchUsage(
   key: string,
   baseUrl: string,
   days: number,
   fetchImpl: typeof globalThis.fetch,
-): Promise<Record<string, any> | null> {
+): Promise<UsageFetchResult> {
   try {
     const resp = await fetchImpl(`${baseUrl.replace(/\/$/, "")}/v1/usage?days=${days}&limit=10`, {
       method: "GET",
@@ -185,14 +189,25 @@ async function fetchUsage(
         "User-Agent": CLI_USER_AGENT,
       },
     });
-    if (resp.status !== 200) return null;
-    const body = (await resp.json()) as Record<string, any>;
-    if (body && typeof body.data === "object" && body.data !== null && !Array.isArray(body.data)) {
-      return body.data as Record<string, any>;
+    if (resp.status !== 200) {
+      let message: string | undefined;
+      try {
+        const body = (await resp.json()) as Record<string, any>;
+        const raw = body?.error?.message ?? body?.error?.title ?? body?.detail;
+        if (typeof raw === "string" && raw.trim()) message = raw.trim();
+      } catch {
+        // Ignore non-JSON error body
+      }
+      return { ok: false, status: resp.status, message };
     }
-    return body;
+    const body = (await resp.json()) as Record<string, any>;
+    const data =
+      body && typeof body.data === "object" && body.data !== null && !Array.isArray(body.data)
+        ? (body.data as Record<string, any>)
+        : body;
+    return { ok: true, data };
   } catch {
-    return null;
+    return { ok: false, status: 0 };
   }
 }
 
@@ -284,7 +299,7 @@ function printHelp(say: (msg: string) => void): void {
       "  npx suprsonic validate <capability> '<json>' [--max-credits <n>] [--max-cost-usd <n>]",
       "  npx suprsonic login [--name <label>] [--force]   Sign in via browser link and save key",
       "  npx suprsonic status                             Show active account, plan, billing proof, and credits",
-      "  npx suprsonic usage [--days 30]                  Audit delivered calls vs charges (0 credits)",
+      "  npx suprsonic usage [--days 7]                   Audit delivered calls vs charges (0 credits; up to 30d on Max)",
       "  npx suprsonic resend                             Resend the email confirmation link for 25 free credits",
       "  npx suprsonic logout                             Remove the saved key on this machine",
       "  npx suprsonic --version                          Show version",
@@ -358,7 +373,7 @@ export async function runCli(argv: string[], options: CliOptions = {}): Promise<
       say("Not signed in. Run `npx suprsonic login` (25 free credits, no card).");
       return 1;
     }
-    let days = 30;
+    let days = 7;
     for (let i = 1; i < argv.length; i++) {
       const arg = argv[i];
       if (arg === "--days" && argv[i + 1]) {
@@ -369,11 +384,17 @@ export async function runCli(argv: string[], options: CliOptions = {}): Promise<
         if (Number.isInteger(parsed) && parsed > 0 && parsed <= 90) days = parsed;
       }
     }
-    const report = await fetchUsage(activeKey, baseUrl, days, fetchImpl);
-    if (!report) {
-      err("Could not read usage ledger from Suprsonic. Run `npx suprsonic status` to verify your key.");
+    const fetched = await fetchUsage(activeKey, baseUrl, days, fetchImpl);
+    if (!fetched.ok) {
+      if (fetched.status === 403) {
+        const reason = fetched.message || "Extended API history requires Max.";
+        err(`${reason} Pass --days 7 (included on all plans).`);
+      } else {
+        err("Could not read usage ledger from Suprsonic. Run `npx suprsonic status` to verify your key.");
+      }
       return 1;
     }
+    const report = fetched.data;
     const summary = report.summary ?? {};
     const bal = report.balance ?? {};
     const totalCalls = Number(summary.calls_total ?? summary.total_calls ?? 0);
