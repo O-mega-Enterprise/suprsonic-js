@@ -79,6 +79,10 @@ npx suprsonic login
 
 Opens a one-click browser approval link, grants 25 free credits (no card), and saves your key to `~/.config/suprsonic/key` (mode `0600`). `new Suprsonic()`, `suprsonic-ai-sdk`, `suprsonic-mcp`, and `uvx suprsonic login` all share that saved key automatically. Check your live balance, email-confirmation status, and 30-day billing-on-success proof (`0 credits charged on failures`) anytime with `npx suprsonic status`, audit itemized deliveries with `npx suprsonic usage` (`0 credits`), or pass `SUPRSONIC_API_KEY` from [suprsonic.ai/get-api-key](https://suprsonic.ai/get-api-key?utm_source=npm&utm_medium=readme&utm_campaign=typescript_sdk).
 
+## Add credits to the same account
+
+Run `npx suprsonic topup` to see the recommended pack, or `npx suprsonic topup dev --open` to review the Developer pack in Stripe. The command costs no credits. Keep the link private. You confirm payment in Stripe and continue with the same API key. In code, use `await client.topup({ pack: "dev" })`.
+
 ## 1-Line Drop-In Clients (SerpAPI, Tavily, Firecrawl)
 
 Keep your existing parser and response shape while consolidating onto one Suprsonic key (0 credits on failed calls, live 1-click Stripe top-up link on HTTP 402):

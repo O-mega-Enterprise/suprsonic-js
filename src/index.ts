@@ -311,6 +311,28 @@ export class Suprsonic {
     return unwrapped;
   }
 
+  /** Fetch 1-click signed Stripe Checkout URLs for prepaid credit packs, volume balances, and eligible trials (GET /v1/account/topup, 0 credits). */
+  async topup(options: { pack?: string; source?: string } = {}): Promise<Record<string, unknown>> {
+    const params = new URLSearchParams();
+    if (options.pack) params.set("pack", options.pack);
+    if (options.source) params.set("source", options.source);
+    const qs = params.toString();
+    const resp = await fetch(`${this.baseUrl}/v1/account/topup${qs ? `?${qs}` : ""}`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        "User-Agent": `suprsonic-js/${SDK_VERSION}`,
+      },
+    });
+    if (!resp.ok) {
+      await this.parseAgentResponse(resp, true);
+    }
+    const body = (await resp.json()) as Record<string, unknown>;
+    return body && typeof body.data === "object" && body.data !== null && !Array.isArray(body.data)
+      ? (body.data as Record<string, unknown>)
+      : body;
+  }
+
   /** Read itemized calls, non-gateway debits, refunds, and live balance for programmatic audit (GET /v1/usage, 0 credits). */
   async usage(query: SuprsonicUsageQuery = {}): Promise<Record<string, unknown>> {
     const params = new URLSearchParams();
@@ -495,6 +517,8 @@ export class Suprsonic {
   /**
    * Watch a public video, or a file of your own, from its link (POST /v1/video/watch): pictures with their times and a
    * transcript. A `question` about it is answered in `data.answer`, with the times it rests on in `data.moments`.
+   * Choose moments with `frame_times`. Set `included_only: true` to avoid a new charge. The previous answer's
+   * `data.follow_up` gives the covered times, remaining count and deadline.
    * A long video answers `status: "processing"` first, at 0 credits: `wait: true` asks again until it is watched or
    * `maxWaitMs` have gone, 5 minutes unless you say otherwise.
    */
@@ -505,6 +529,8 @@ export class Suprsonic {
       start_seconds?: number;
       end_seconds?: number;
       frames?: number;
+      frame_times?: number[];
+      included_only?: boolean;
       language?: string;
       wait?: boolean;
       maxWaitMs?: number;

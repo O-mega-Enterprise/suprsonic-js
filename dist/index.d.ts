@@ -150,6 +150,11 @@ export declare class Suprsonic {
     private parseAgentResponse;
     /** Verify the API key and fetch live credits, billing proof, and prepaid USD balance (GET /v1/account, 0 credits). */
     account(): Promise<SuprsonicAccountInfo>;
+    /** Fetch 1-click signed Stripe Checkout URLs for prepaid credit packs, volume balances, and eligible trials (GET /v1/account/topup, 0 credits). */
+    topup(options?: {
+        pack?: string;
+        source?: string;
+    }): Promise<Record<string, unknown>>;
     /** Read itemized calls, non-gateway debits, refunds, and live balance for programmatic audit (GET /v1/usage, 0 credits). */
     usage(query?: SuprsonicUsageQuery): Promise<Record<string, unknown>>;
     /** Reconcile a recurring job's locally delivered items against authoritative server charges (POST /v1/usage/reconcile, 0 credits). */
@@ -213,6 +218,8 @@ export declare class Suprsonic {
     /**
      * Watch a public video, or a file of your own, from its link (POST /v1/video/watch): pictures with their times and a
      * transcript. A `question` about it is answered in `data.answer`, with the times it rests on in `data.moments`.
+     * Choose moments with `frame_times`. Set `included_only: true` to avoid a new charge. The previous answer's
+     * `data.follow_up` gives the covered times, remaining count and deadline.
      * A long video answers `status: "processing"` first, at 0 credits: `wait: true` asks again until it is watched or
      * `maxWaitMs` have gone, 5 minutes unless you say otherwise.
      */
@@ -221,6 +228,8 @@ export declare class Suprsonic {
         start_seconds?: number;
         end_seconds?: number;
         frames?: number;
+        frame_times?: number[];
+        included_only?: boolean;
         language?: string;
         wait?: boolean;
         maxWaitMs?: number;

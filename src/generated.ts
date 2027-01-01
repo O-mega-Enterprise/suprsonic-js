@@ -4,9 +4,9 @@
 import type { SuprsonicResult } from "./index.js";
 
 export interface GeneratedMethods {
-  /** Search the web with SERP, AI synthesis, or both. Cost: 2 credits. */
+  /** Live Google web, News, Scholar, Shopping, and Maps search (SERP or cited AI synthesis). Cost: 2 credits. */
   search(query: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-  /** Extract content from any URL as Markdown or HTML. Cost: 2 credits. */
+  /** Scrape any webpage (including JavaScript and anti-bot pages) into clean LLM-ready Markdown or HTML. Cost: 2 credits. */
   scrape(url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
   /** Find and enrich professional profiles. Cost: 3 credits. */
   profiles(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
@@ -14,9 +14,9 @@ export interface GeneratedMethods {
   emails(first_name: string, last_name: string, domain: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
   /** Find a person's direct phone numbers. Cost: 29 credits. */
   phones(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-  /** Generate images from text prompts. Cost: 1 credits. */
+  /** Generate studio-quality images, product visuals, hero art, and illustrations from text prompts. Cost: 1 credits. */
   generateImage(prompt: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-  /** Convert text to speech audio. Cost: 2 credits. */
+  /** Generate lifelike spoken voiceovers and narration (text-to-speech MP3 or linear16 PCM). Cost: 2 credits. */
   tts(text: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
   /** Transcribe audio, or a video from its link, to text with a time for every word. Cost: 2 credits for the first 10 minutes of sound, then 1 per 2 minutes. */
   stt(opts?: Record<string, unknown>): Promise<SuprsonicResult>;
@@ -28,7 +28,7 @@ export interface GeneratedMethods {
   documents(extraction_prompt: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
   /** Enrich company data by domain. Cost: 3 credits. */
   companies(domain: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-  /** Check whether an email address takes mail, or is disposable. Cost: 1 credits. */
+  /** Verify email deliverability in real time (MX, SMTP mailbox check, disposable and catch-all detection). Cost: 1 credits. */
   verifyEmail(email: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
   /** Check whether a phone number is valid and in service, its line type and carrier. Cost: 3 credits. */
   verifyPhone(number: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
@@ -48,7 +48,7 @@ export interface GeneratedMethods {
   executeCode(code: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
   /** Get comprehensive domain intelligence: WHOIS, DNS, SSL, tech stack, email security, hosting. Cost: 2 credits. */
   siteIntel(domain: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
-  /** Multi-step deep research: search, scrape, enrich entities, and synthesize into a cited report. Cost: 10 credits. */
+  /** Multi-step live web research: search, scrape, enrich entities, and synthesize into a cited report. Cost: 10 credits. */
   research(query: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;
   /** Get one video's details, formats and captions (YouTube, TikTok), or the videos of a whole channel, playlist or account. Cost: 1 credits. */
   videoInfo(url: string, opts?: Record<string, unknown>): Promise<SuprsonicResult>;

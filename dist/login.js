@@ -5,6 +5,7 @@
  * to `~/.config/suprsonic/key` (mode 0600), shared with `uvx suprsonic login`, `suprsonic-mcp`,
  * `suprsonic-ai-sdk`, and the Suprsonic VS Code, Raycast, Alfred, and Obsidian tools.
  */
+import { runTopup } from "./topup.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -257,6 +258,7 @@ function printHelp(say) {
         "  npx suprsonic validate <capability> '<json>' [--max-credits <n>] [--max-cost-usd <n>]",
         "  npx suprsonic login [--name <label>] [--force]   Sign in via browser link and save key",
         "  npx suprsonic status                             Show active account, plan, billing proof, and credits",
+        "  npx suprsonic topup [pack] [--open]  Review a prepaid pack, balance or trial in Stripe",
         "  npx suprsonic usage [--days 7]                   Audit delivered calls vs charges (0 credits; up to 30d on Max)",
         "  npx suprsonic resend                             Resend the email confirmation link for 25 free credits",
         "  npx suprsonic logout                             Remove the saved key on this machine",
@@ -309,6 +311,19 @@ export async function runCli(argv, options = {}) {
         say(`Signed in (${source}): ${formatAccountLine(info)}`);
         printAccountDetails(info, say);
         return 0;
+    }
+    if (cmd === "topup" || cmd === "buy") {
+        const envKey = (process.env.SUPRSONIC_API_KEY || "").trim();
+        const diskKey = savedKey();
+        const activeKey = envKey || diskKey;
+        if (!activeKey) {
+            say("Not signed in. Run `npx suprsonic login` (25 free credits, no card).");
+            return 1;
+        }
+        return runTopup(argv.slice(1), {
+            key: activeKey, baseUrl, fetchImpl, say, err,
+            command: "npx suprsonic", source: "cli-topup", userAgent: CLI_USER_AGENT,
+        });
     }
     if (cmd === "usage") {
         const envKey = (process.env.SUPRSONIC_API_KEY || "").trim();

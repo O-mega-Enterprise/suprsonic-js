@@ -334,3 +334,97 @@ test(
     assert.equal(seen[1].method, "POST");
   }),
 );
+
+test(
+  "topup fetches 1-click signed Stripe checkout links from /v1/account/topup",
+  withTempConfig(async () => {
+    saveKey("omk_topup_key");
+    const out = [];
+    const seenUrls = [];
+    const fakeFetch = async (url) => {
+      seenUrls.push(String(url));
+      return Response.json({
+        success: true,
+        data: {
+          plan: "Free",
+          credits: 18,
+          recommended: "starter_500",
+          checkout_url: "https://suprsonic.ai/api/subscription/pack-pay/signed-dev",
+          selected_offer: {
+            id: "dev_29",
+            alias: "dev",
+            kind: "credit_pack",
+            name: "Suprsonic Developer Pack",
+            credits: 2500,
+            price_usd: 29,
+            url: "https://suprsonic.ai/api/subscription/pack-pay/signed-dev",
+          },
+          offers: [
+            {
+              id: "starter_500",
+              alias: "starter",
+              kind: "credit_pack",
+              name: "Suprsonic Starter Pack",
+              credits: 500,
+              price_usd: 9,
+              url: "https://suprsonic.ai/api/subscription/pack-pay/signed-starter",
+            },
+            {
+              id: "dev_29",
+              alias: "dev",
+              kind: "credit_pack",
+              name: "Suprsonic Developer Pack",
+              credits: 2500,
+              price_usd: 29,
+              url: "https://suprsonic.ai/api/subscription/pack-pay/signed-dev",
+            },
+          ],
+        },
+      });
+    };
+    assert.equal(await runCli(["topup", "dev"], { say: (m) => out.push(m), err: () => {}, fetchImpl: fakeFetch }), 0);
+    assert.match(seenUrls[0], /\/v1\/account\/topup\?source=cli-topup&pack=dev$/);
+    const rendered = out.join("\n");
+    assert.match(rendered, /Suprsonic Developer Pack.*2500 credits, \$29 once/);
+    assert.match(rendered, /pack-pay\/signed-dev/);
+    assert.doesNotMatch(rendered, /pack-pay\/signed-starter/);
+  }),
+);
+
+test("the two standalone npm CLIs ship the same checkout command", () => {
+  const other = new URL("../../suprsonic-ai-sdk/src/topup.ts", import.meta.url);
+  if (fs.existsSync(other)) {
+    assert.equal(fs.readFileSync(other, "utf8"), fs.readFileSync(new URL("../src/topup.ts", import.meta.url), "utf8"));
+  }
+});
+
+test("topup shows the actual trial renewal and refuses ambiguous or incomplete checkouts", withTempConfig(async () => {
+  saveKey("omk_test");
+  const url = "https://suprsonic.ai/api/subscription/plan-pay/test";
+  const selected_offer = {
+    id: "trial", kind: "trial", name: "7-day Pro free trial", credits: 300, price_usd: 0,
+    card_required: true, then_usd_per_month: 32, url,
+  };
+  const data = { selected_offer, checkout_url: url };
+  let requests = 0;
+  const lines = [];
+  const options = {
+    say: line => lines.push(line), err: () => {},
+    fetchImpl: async () => { requests++; return Response.json({ success: true, data }); },
+  };
+  for (const args of [["--pack="], ["--pack"], ["--typo"], ["dev", "pro"], ["--pack", "--open"]]) {
+    assert.equal(await runCli(["topup", ...args], options), 1);
+  }
+  assert.equal(requests, 0);
+  assert.equal(await runCli(["topup", "--pack=trial"], options), 0);
+  assert.match(lines.join("\n"), /card required, then \$32\/month unless canceled/);
+  lines.length = 0;
+  data.checkout_url = "https://suprsonic.ai/api/subscription/pack-pay/wrong";
+  assert.equal(await runCli(["topup", "trial"], options), 1);
+  data.checkout_url = url;
+  delete selected_offer.then_usd_per_month;
+  assert.equal(await runCli(["topup", "trial"], options), 1);
+  delete data.selected_offer;
+  assert.equal(await runCli(["topup"], options), 1);
+  assert.deepEqual(lines, []);
+}));

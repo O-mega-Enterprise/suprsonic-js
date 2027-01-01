@@ -88,9 +88,11 @@ test("videoInfo passes captions and caption_times and videoWatch passes url and 
   const client = new Suprsonic("fixture");
   await client.videoInfo(source, { captions: "original", caption_times: true });
   await client.videoWatch(source, { end_seconds: 60 });
+  await client.videoWatch(source, { end_seconds: 60, frame_times: [14.5], included_only: true });
   assert.deepEqual(seen, [
     { capability: "video-info", params: { url: source, captions: "original", caption_times: true } },
     { capability: "video-watch", params: { url: source, end_seconds: 60 } },
+    { capability: "video-watch", params: { url: source, end_seconds: 60, frame_times: [14.5], included_only: true } },
   ]);
 });
 
